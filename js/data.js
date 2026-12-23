@@ -108,7 +108,7 @@
 
     { id: 'photo', kind: 'photo', name: '포토부스', seats: [21, 22, 23], where: '교실 뒤쪽 왼쪽',
       short: '네 컷 사진 찍는 곳',
-      desc: '인생네컷처럼 네 컷 사진을 찍는 곳이에요. 출구에서 티켓을 받은 사람만 찍을 수 있고, 사진은 나중에 인화해서 나눠 줘요. 촬영용 머리띠는 왼쪽 벽 테이블에 있어요.' },
+      desc: '인생네컷처럼 네 컷 사진을 찍는 곳이에요. 출구에서 티켓을 받은 사람만 찍을 수 있고, 찍고 나면 바로 인화해 줘요. 티켓 뒷면의 번호를 보여 주면 사진을 받을 수 있어요. 촬영용 머리띠는 왼쪽 벽 테이블에 있어요.' },
 
     // 칠판에 붙이는 전시 네 장. x: 칠판에서의 위치, 칠판을 바라볼 때 왼쪽부터 1, 2, 3, 4. side: 'front' 칠판 / 'back' 뒷벽
     { id: 'ex1', kind: 'wall', name: '전시 1', wall: 1, x: -1.62, side: 'front' },
@@ -293,6 +293,9 @@
     { id: 'basic-sage', name: '베이직 세이지', group: '베이직', file: 'assets/photo/basic-sage.jpg' }
   ];
 
+  /* 태블릿으로 네 컷 사진 찍어 보기 (js/booth.js). size 는 완성 사진의 크기, slots 는 사진 틀 안의 칸 [왼쪽, 위, 너비, 높이] 로 실제 포토부스와 같다 */
+  var photoBooth = { countdown: 3, gapSeconds: 1.1, numberSeconds: 2.6, size: [1200, 1800], slots: [[80, 80, 500, 660], [620, 80, 500, 660], [80, 780, 500, 660], [620, 780, 500, 660]] };
+
   var stamp = {
     slots: 4,                     // 체험형 부스 한 곳에 한 칸. 진로 전시에는 도장이 없다
     rules: [
@@ -310,6 +313,6 @@
     layoutId: layoutId, theme: theme, look: look, showControls: showControls, room: room, desks: desks, props: props, showPlace: showPlace,
     event: event, parts: parts, zones: zones, areas: areas, teams: teams,
     assignment: assignment, career: career, tagWords: tagWords, stamp: stamp,
-    settings: settings, saved: saved, congestion: congestion, photoFrames: photoFrames
+    settings: settings, saved: saved, congestion: congestion, photoFrames: photoFrames, photoBooth: photoBooth
   };
 });

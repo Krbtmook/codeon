@@ -30,6 +30,23 @@
     var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
   }
 
+  function round(g, x, y, ww, hh, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + ww, y, x + ww, y + hh, r); g.arcTo(x + ww, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + ww, y, r); g.closePath(); }
+  // 미리보기 속 교실과 사람 둘 (초점이 살짝 나간 것처럼)
+  function sampleView(g, x, y, ww, hh, r, pose, soft) {
+    g.save(); round(g, x, y, ww, hh, r); g.clip(); var k = ww / 640; g.translate(x, y); g.scale(k, k); var H = hh / k, bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#EDEAE2'); bg.addColorStop(0.72, '#DAD6CC'); bg.addColorStop(0.721, '#B9B4A9'); bg.addColorStop(1, '#A7A196'); g.fillStyle = bg; g.fillRect(0, 0, 640, H);
+    g.fillStyle = '#BFCBC3'; g.fillRect(60, H * 0.14, 520, H * 0.34); g.filter = 'blur(' + soft + 'px)';
+    [[214, '#C98B63', '#2B211D', '#3F5D86', -1], [432, '#D9A078', '#3A2A22', '#A8434A', 1]].forEach(function (q, i) {
+      var cx = q[0] + (pose === 1 ? q[4] * -14 : 0), cy = H * 0.52 + (i ? 14 : 0) - (pose === 2 ? 12 : 0);
+      g.fillStyle = q[3]; round(g, cx - 98, cy + 92, 196, H, 72); g.fill(); g.fillStyle = q[1]; g.fillRect(cx - 26, cy + 58, 52, 52);
+      g.beginPath(); g.ellipse(cx, cy, 64, 80, 0, 0, 7); g.fill(); g.fillStyle = q[2]; g.beginPath(); g.ellipse(cx, cy - 34, 72, 62, 0, Math.PI, 0); g.fill(); if (i) { g.fillRect(cx - 72, cy - 36, 20, 120); g.fillRect(cx + 52, cy - 36, 20, 120); }
+      g.fillStyle = '#241813'; [-24, 24].forEach(function (e) { g.beginPath(); g.ellipse(cx + e, cy + 4, 7, 8, 0, 0, 7); g.fill(); }); g.strokeStyle = '#7A3A30'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.arc(cx, cy + 22, 24, 0.25, Math.PI - 0.25); g.stroke();
+      if (pose !== 1) { var hx = cx + q[4] * 122; g.strokeStyle = q[1]; g.lineWidth = 27; g.beginPath(); g.moveTo(hx, cy + 200); g.lineTo(hx + q[4] * 6, cy + 74); g.stroke(); g.lineWidth = 13; g.beginPath(); g.moveTo(hx, cy + 66); g.lineTo(hx - 14, cy + 18); g.moveTo(hx + 8, cy + 66); g.lineTo(hx + 24, cy + 20); g.stroke(); g.strokeStyle = q[3]; g.lineWidth = 50; g.lineJoin = 'round'; g.beginPath(); g.moveTo(cx + q[4] * 62, cy + 134); g.lineTo(cx + q[4] * 118, cy + 212); g.lineTo(hx, cy + 176); g.stroke(); }
+      g.strokeStyle = i ? '#7A4A2B' : '#B5312A'; g.lineWidth = 9; g.beginPath(); g.arc(cx, cy - 26, 73, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+      if (i) { [-1, 1].forEach(function (e) { g.beginPath(); g.moveTo(cx + e * 34, cy - 92); g.lineTo(cx + e * 56, cy - 146); g.moveTo(cx + e * 46, cy - 120); g.lineTo(cx + e * 74, cy - 130); g.stroke(); }); }
+      else { g.fillStyle = '#C4312B'; g.beginPath(); g.moveTo(cx - 40, cy - 88); g.quadraticCurveTo(cx + 6, cy - 190, cx + 62, cy - 146); g.lineTo(cx + 40, cy - 88); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + 66, cy - 142, 13, 0, 7); g.fill(); round(g, cx - 50, cy - 100, 100, 22, 11); g.fill(); } });
+    g.filter = 'none'; g.restore();
+  }
+
   // 화면 색 보정: 밝은 곳만 부드럽게 눌러 주고 색은 살린다 (Khronos PBR Neutral 방식)
   function useNeutralTone(THREE, renderer, exposure) {
     THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\(\s*vec3 color\s*\)\s*\{\s*return color;\s*\}/, [
@@ -213,22 +230,8 @@
     addScreen(groups.teacher, PROP.teacher.x, 0.86, PROP.teacher.z - 0.02, Math.PI, '#3F7FCB');
 // 촬영 태블릿의 화면: 네 컷 사진을 찍는 중 (미리보기, 카운트다운, 찍은 컷, 셔터)
     var tab = new THREE.Mesh(new THREE.PlaneGeometry(0.2075, 0.2935), flat({ map: canvasTex(THREE, 724, 1024, function (g, w, h) {
-      function rr(x, y, ww, hh, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + ww, y, x + ww, y + hh, r); g.arcTo(x + ww, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + ww, y, r); g.closePath(); }
-      // 미리보기 속 교실과 사람 둘 (초점이 살짝 나간 것처럼)
-      function view(x, y, ww, hh, r, pose, soft) {
-        g.save(); rr(x, y, ww, hh, r); g.clip(); var k = ww / 640; g.translate(x, y); g.scale(k, k); var H = hh / k, bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#EDEAE2'); bg.addColorStop(0.72, '#DAD6CC'); bg.addColorStop(0.721, '#B9B4A9'); bg.addColorStop(1, '#A7A196'); g.fillStyle = bg; g.fillRect(0, 0, 640, H);
-        g.fillStyle = '#BFCBC3'; g.fillRect(60, H * 0.14, 520, H * 0.34); g.filter = 'blur(' + soft + 'px)';
-        [[214, '#C98B63', '#2B211D', '#3F5D86', -1], [432, '#D9A078', '#3A2A22', '#A8434A', 1]].forEach(function (q, i) {
-          var cx = q[0] + (pose === 1 ? q[4] * -14 : 0), cy = H * 0.52 + (i ? 14 : 0) - (pose === 2 ? 12 : 0);
-          g.fillStyle = q[3]; rr(cx - 98, cy + 92, 196, H, 72); g.fill(); g.fillStyle = q[1]; g.fillRect(cx - 26, cy + 58, 52, 52);
-          g.beginPath(); g.ellipse(cx, cy, 64, 80, 0, 0, 7); g.fill(); g.fillStyle = q[2]; g.beginPath(); g.ellipse(cx, cy - 34, 72, 62, 0, Math.PI, 0); g.fill(); if (i) { g.fillRect(cx - 72, cy - 36, 20, 120); g.fillRect(cx + 52, cy - 36, 20, 120); }
-          g.fillStyle = '#241813'; [-24, 24].forEach(function (e) { g.beginPath(); g.ellipse(cx + e, cy + 4, 7, 8, 0, 0, 7); g.fill(); }); g.strokeStyle = '#7A3A30'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.arc(cx, cy + 22, 24, 0.25, Math.PI - 0.25); g.stroke();
-          if (pose !== 1) { var hx = cx + q[4] * 122; g.strokeStyle = q[1]; g.lineWidth = 27; g.beginPath(); g.moveTo(hx, cy + 200); g.lineTo(hx + q[4] * 6, cy + 74); g.stroke(); g.lineWidth = 13; g.beginPath(); g.moveTo(hx, cy + 66); g.lineTo(hx - 14, cy + 18); g.moveTo(hx + 8, cy + 66); g.lineTo(hx + 24, cy + 20); g.stroke(); g.strokeStyle = q[3]; g.lineWidth = 50; g.lineJoin = 'round'; g.beginPath(); g.moveTo(cx + q[4] * 62, cy + 134); g.lineTo(cx + q[4] * 118, cy + 212); g.lineTo(hx, cy + 176); g.stroke(); }
-          g.strokeStyle = i ? '#7A4A2B' : '#B5312A'; g.lineWidth = 9; g.beginPath(); g.arc(cx, cy - 26, 73, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
-          if (i) { [-1, 1].forEach(function (e) { g.beginPath(); g.moveTo(cx + e * 34, cy - 92); g.lineTo(cx + e * 56, cy - 146); g.moveTo(cx + e * 46, cy - 120); g.lineTo(cx + e * 74, cy - 130); g.stroke(); }); }
-          else { g.fillStyle = '#C4312B'; g.beginPath(); g.moveTo(cx - 40, cy - 88); g.quadraticCurveTo(cx + 6, cy - 190, cx + 62, cy - 146); g.lineTo(cx + 40, cy - 88); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + 66, cy - 142, 13, 0, 7); g.fill(); rr(cx - 50, cy - 100, 100, 22, 11); g.fill(); } });
-        g.filter = 'none'; g.restore();
-      }
+      function rr(x, y, ww, hh, r) { round(g, x, y, ww, hh, r); }
+      function view(x, y, ww, hh, r, pose, soft) { sampleView(g, x, y, ww, hh, r, pose, soft); }
       g.fillStyle = '#14171C'; g.fillRect(0, 0, w, h); g.textBaseline = 'middle'; g.fillStyle = '#C9CED6'; g.font = '600 20px Pretendard, sans-serif'; g.textAlign = 'left'; g.fillText('10:42', 34, 30); g.textAlign = 'right'; g.fillText('87%', w - 34, 30);
       g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '400 42px Jua, Pretendard, sans-serif'; g.fillText('네 컷 사진', w / 2, 78);
       view(32, 122, w - 64, 566, 26, 0, 1.6);
@@ -279,6 +282,36 @@
       var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
       return g;
     }
+    // 산타 모자: 머리 둘레에 맞춘 털 챙, 옆으로 접혀 늘어지는 천, 끝의 방울. 고개와 함께 돌도록 머리와 같은 좌표에 만든다.
+    function hatGeometry(dy, lean) {
+      var P = [], C = [], I = [], red = new THREE.Color(0xB3221F), dark = new THREE.Color(0x7E1416), white = new THREE.Color(0xF3EFE8), shade = new THREE.Color(0xC9C2B8), c = new THREE.Color();
+      function noise(a, b) { var s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }
+      function grid(rows, cols, at) {     // 고리를 이어 붙인 면. at(i, j) 는 [x, y, z, 색 섞기 0~1, 털인지]
+        var b = P.length / 3, i, j;
+        for (i = 0; i <= rows; i++) for (j = 0; j <= cols; j++) { var q = at(i / rows, (j % cols) / cols); P.push(q[0], q[1] + dy, q[2] + lean); c.copy(q[4] ? shade : dark).lerp(q[4] ? white : red, q[3]); C.push(c.r, c.g, c.b); }
+        for (i = 0; i < rows; i++) for (j = 0; j < cols; j++) { var k = b + i * (cols + 1) + j; I.push(k, k + cols + 1, k + 1, k + 1, k + cols + 1, k + cols + 2); }
+      }
+      // 챙이 놓이는 기울어진 타원: 이마 쪽이 조금 높고 뒤통수 쪽이 낮다
+      function brim(a, out, up) { var x = Math.sin(a) * (0.096 + out), z = Math.cos(a) * (0.109 + out) - 0.008; return [x, 1.645 + 0.16 * (z + 0.008) + up, z]; }
+      grid(12, 64, function (u, v) {
+        var a = v * Math.PI * 2, t = u * Math.PI * 2, n = noise(Math.round(v * 64), Math.round((u % 1) * 12)), r = 0.0205 + 0.0042 * (n - 0.5) + 0.0016 * Math.sin(a * 9);
+        var p = brim(a, Math.cos(t) * r * 0.82, Math.sin(t) * r * 1.12); return [p[0], p[1], p[2], 0.45 + 0.55 * Math.max(0, 0.45 + 0.55 * Math.sin(t)) + (n - 0.5) * 0.18, 1];
+      });
+      // 천: 머리 위로 올라갔다가 오른쪽 뒤로 접혀 내려온다
+      var line = new THREE.CatmullRomCurve3([[0, 1.655, -0.008], [0.004, 1.705, -0.010], [0.018, 1.744, -0.020], [0.052, 1.770, -0.036], [0.096, 1.758, -0.050], [0.126, 1.718, -0.058], [0.136, 1.672, -0.060]].map(function (q) { return new THREE.Vector3(q[0], q[1], q[2]); }));
+      var T = new THREE.Vector3(), O = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
+      grid(30, 32, function (u, v) {
+        var a = v * Math.PI * 2; line.getPoint(u, O); line.getTangent(u, T);
+        A.crossVectors(T, Z).normalize(); B.crossVectors(A, T).normalize();                     // A 는 옆, B 는 앞쪽
+        var body = Math.pow(1 - u, 0.72), rx = 0.013 + 0.083 * body + 0.010 * Math.max(0, 1 - u * 2.6), rz = 0.013 + 0.096 * body + 0.010 * Math.max(0, 1 - u * 2.6), fold = 1 + 0.045 * Math.sin(u * 21 + Math.cos(a) * 1.4) * Math.min(1, u * 5) * (1 - u * 0.5) + 0.03 * Math.sin(a * 3 + u * 9) * (1 - u);
+        var x = O.x + (A.x * Math.sin(a) * rx + B.x * Math.cos(a) * rz) * fold, y = O.y + (A.y * Math.sin(a) * rx + B.y * Math.cos(a) * rz) * fold, z = O.z + (A.z * Math.sin(a) * rx + B.z * Math.cos(a) * rz) * fold;
+        return [x, y, z, 0.72 + 0.28 * Math.sin(u * 21 + Math.cos(a) * 1.4), 0];
+      });
+      grid(12, 20, function (u, v) { var a = v * Math.PI * 2, t = u * Math.PI, n = noise(Math.round(v * 20), Math.round(u * 12) + 40), r = 0.026 + 0.003 * (n - 0.5); return [0.138 + Math.sin(t) * Math.sin(a) * r, 1.652 + Math.cos(t) * r, -0.061 + Math.sin(t) * Math.cos(a) * r, 0.55 + 0.45 * Math.cos(t) + (n - 0.5) * 0.18, 1]; });
+      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
+      return g;
+    }
+    geo.stand.hat = hatGeometry(0, 0); geo.sit.hat = hatGeometry(-0.375, 0.042);
     geo.stand.face = faceGeometry(0, 0); geo.sit.face = faceGeometry(-0.375, 0.042);
     var SKIN = [0xE7B793, 0xDDAA86, 0xEFC3A2, 0xD39F7C], HAIR = [0x231C1A, 0x2E2420, 0x3A2C25, 0x1B1818], PANTS = [0x23262E, 0x2B3040, 0x3B3E44, 0x54504A, 0x1F2126], SHOE = [0xD9D7D2, 0x2A2B2E, 0xB9B4AA],
       TOP = [0x2B3852, 0x35383E, 0x8D9298, 0xD6D2C8, 0x7C3A40, 0x45614F, 0xB49C78, 0x6B8AA8, 0x24262B, 0x9C6B4E];
@@ -323,11 +356,11 @@
     function figure(color, pose) {
       var g = new THREE.Group(), i = seed++, G = geo[pose], top = new THREE.Color(color).lerp(new THREE.Color(0x5F6268), 0.36), long = i % 5 < 2;
       var o = { face: pose === 'sit' ? SIT : STAND, head: { value: new THREE.Vector4(0, 0, (i * 0.61803) % 1, pose === 'sit' ? 1 : 0) } };
-      function add(k, c, x, y) { var kind = k === 'top' || k === 'skin' ? k : k === 'face' || /^hair/.test(k) ? 'head' : null, mt = std(c); if (kind) lively(mt, kind, o); var m = new THREE.Mesh(G[k], mt); m.material.transparent = false; m.castShadow = true; if (x) m.position.set(x, y, 0); g.add(m); return m; }
+      function add(k, c, x, y) { var kind = k === 'top' || k === 'skin' ? k : k === 'face' || k === 'hat' || /^hair/.test(k) ? 'head' : null, mt = std(c); if (kind) lively(mt, kind, o); var m = new THREE.Mesh(G[k], mt); m.material.transparent = false; m.castShadow = true; if (x) m.position.set(x, y, 0); g.add(m); return m; }
       add('top', top); add('skin', pick(SKIN, i)); add('face', 0xffffff).castShadow = false; add(long ? 'hairB' : 'hairA', pick(HAIR, i));
       var hip = pose === 'stand', legs = g.userData.legs = [];
       ['L', 'R'].forEach(function (s) { var x = hip ? (s === 'L' ? -0.082 : 0.082) : 0, y = hip ? 0.9 : 0; legs.push(add('leg' + s, pick(PANTS, i), x, y), add('shoe' + s, pick(SHOE, i), x, y)); });
-      g.userData.headTop = pose === 'stand' ? 1.665 : 1.295;
+      g.userData.headTop = pose === 'stand' ? 1.665 : 1.295; g.userData.wearHat = function () { return add('hat', 0xffffff); };
       figures.push({ g: g, head: o.head.value, sit: pose === 'sit', seed: i * 2.399 });
       return g;
     }
@@ -405,5 +438,5 @@
     return { figure: figure, crowd: crowd, tick: tick, figures: figures };
   }
 
-  root.CODEON_REAL = { useNeutralTone: useNeutralTone, match: match, build: build, people: people };
+  root.CODEON_REAL = { useNeutralTone: useNeutralTone, match: match, build: build, people: people, sampleView: sampleView };
 })(typeof self !== 'undefined' ? self : this);

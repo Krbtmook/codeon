@@ -332,7 +332,7 @@
             chips: ['포토부스 어떻게 해?', '도장 다 모으면 뭐 줘?'], actions: [{ type: 'frames' }] };
         }
         return { html: '<b>포토부스</b>는 ' + seatWhere(z) + '에 있어요. ' + esc(z.desc) + frameText + statusText('photo') + ' 도장 ' + DATA.stamp.slots + '개를 다 모아야 티켓을 고를 수 있어요.',
-          chips: frames.length ? ['사진 틀 보여줘', '포토부스까지 가는 동선'] : ['도장 다 모으면 뭐 줘?', '도장 어떻게 받아?'], actions: [{ type: 'focus', ids: ['photo'] }] };
+          chips: frames.length ? ['사진 찍어 보기', '사진 틀 보여줘', '포토부스까지 가는 동선'] : ['도장 다 모으면 뭐 줘?', '도장 어떻게 받아?'], actions: [{ type: 'focus', ids: ['photo'] }] };
       },
       career: function () {
         return { html: '<b>진로 관련 전시</b>는 오른쪽 줄 노란색 자리에 있어요. 4가지 분야를 자유롭게 체험할 수 있고, <b>도장은 없어요.</b><ul>' +
@@ -462,8 +462,10 @@
     function spotRule(raw) {
       var q = raw.replace(/\s+/g, ''), where = [{ type: 'focus', ids: ['photo'] }], res = null, seats = (zoneById.photo || {}).seats || [];
       if (/칠판/.test(q) && /붙|걸려|걸린|전시|포스터|작품/.test(q)) { res = HANDLERS.list_exhibit({ text: raw }); res.intent = 'list_exhibit'; }
+      // 화면 속 태블릿으로 지금 찍어 보기
+      else if (DATA.photoBooth && /(사진|네컷|셀카|태블릿)/.test(q) && /찍어(보기|볼래|볼게|보자|봐도|볼수|보고싶)|(지금|여기서|화면에서|챗봇에서).{0,8}찍/.test(q) && !/어디|언제/.test(q)) res = { html: '화면 속 <b>촬영 태블릿</b>을 열어 드릴게요. 네 컷을 찍으면 대기번호가 뜨고, 프린터에서 사진이 나와요.<p class="dim">체험용이라 종이 사진은 나오지 않아요.</p>', actions: [{ type: 'booth' }], chips: ['포토부스 어떻게 해?'], intent: 'photo' };
       else if (/머리띠|헤어밴드/.test(q)) res = { html: '촬영용 <b>머리띠</b>는 교실 왼쪽 벽에 붙은 ' + seats[2] + '번 테이블에 있어요. 골라서 쓰고 옆의 촬영 태블릿 앞에서 찍으면 돼요. 포토부스는 출구에서 티켓을 받은 사람만 찍을 수 있어요.', actions: where, chips: ['포토부스 어떻게 해?', '도장 어떻게 받아?'], intent: 'photo' };
-      else if (/프린터|인화기/.test(q)) res = { html: '사진을 뽑는 <b>프린터</b>는 뒷벽 쪽 ' + seats[0] + '번 책상에 있어요. 사진은 나중에 인화해서 나눠 줘요.', actions: where, chips: ['포토부스 어떻게 해?'], intent: 'photo' };
+      else if (/프린터|인화기/.test(q)) res = { html: '사진을 뽑는 <b>프린터</b>는 뒷벽 쪽 ' + seats[0] + '번 책상에 있어요. 찍은 사진을 바로 인화해 줘요. 어떻게 나오는지는 태블릿으로 찍어 보면 볼 수 있어요.', actions: where, chips: ['사진 찍어 보기', '포토부스 어떻게 해?'], intent: 'photo' };
       else if (/(태블릿|노트북|충전)(보관함|보관소|저장소|충전함)|보관함/.test(q)) res = { html: '칠판 왼쪽 창가에 있는 유리문 보관함 두 대는 <b>태블릿 보관함</b>이에요. 체험하는 곳은 아니니 열지 말아 주세요.', chips: ['체험 부스 뭐 있어?', '전체 지도 보여줘'], intent: 'map_show' };
       else if (/(어디|의자).{0,3}앉|앉아도/.test(q) && !/앉(아있|았|은)/.test(q) && !NLP.classify(raw, model, lexicon, vocabIndex, {}).analysis.entities.length) res = { html: '<b>체험 부스</b>는 ㅁ자 바깥쪽 의자, <b>진로 전시</b>는 노트북 앞 의자에 앉으면 돼요. 안쪽 의자는 부원 자리예요. 자리가 차 있으면 다른 부스를 먼저 봐도 좋아요.', chips: ['지금 줄 없는 부스 어디야?', '체험 부스 뭐 있어?'], actions: [{ type: 'highlight', ids: ['A', 'B', 'C', 'D'].concat(zonesOfKind('career')) }], intent: 'touch_ok' };
       // 포토부스 사진 틀의 이름을 말했거나, 크리스마스·베이직 틀을 찾을 때

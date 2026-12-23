@@ -339,6 +339,44 @@ button { cursor: pointer; }
 .stage.gloom::after { opacity: 1; }
 .map-labels { transition: opacity 0.3s ease; }
 
+/* ---------- 태블릿으로 네 컷 사진 찍어 보기 (js/booth.js) ---------- */
+/* 3D 태블릿의 화면 자리에 겹치는 판. 글자와 간격은 모두 em 이라 태블릿이 크게 보이면 함께 커진다 (판의 너비 = 30em) */
+.stage.boothing > *:not(.map):not(.booth) { display: none !important; }
+.booth { position: absolute; inset: 0; z-index: 6; }
+.booth-pad { position: absolute; display: flex; flex-direction: column; align-items: center; background: #14171C; color: #fff; overflow: hidden; border-radius: 0.5em; opacity: 0; transition: opacity 0.35s ease; padding: 1.1em 1.4em 1.2em; }
+.booth.ready .booth-pad { opacity: 1; } .booth:not(.ready):not(.result) .booth-pad { pointer-events: none; }
+.booth-pad header { width: 100%; display: flex; align-items: center; justify-content: space-between; flex: none; } .booth-pad header b { font: 400 1.75em var(--display); }
+.booth-pad button { font-family: var(--font); }
+.booth-x { border: 0; border-radius: 99px; background: #2A303A; color: #fff; font-size: 1.05em; font-weight: 600; padding: 0.55em 1.1em; }
+.booth-main { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; padding: 0.7em 0; }
+.booth-frame { height: 100%; max-height: 23em; aspect-ratio: 2 / 3; border-radius: 0.3em; box-shadow: 0 0.6em 1.8em rgba(0, 0, 0, 0.45); min-height: 0; }
+.booth-name { flex: none; font-size: 1.05em; font-weight: 600; color: #DDE2EA; }
+.booth-strip { flex: none; width: 100%; display: flex; gap: 0.5em; overflow-x: auto; padding: 0.6em 0.2em 0.7em; scrollbar-width: thin; scrollbar-color: #4A5260 transparent; }
+.booth-strip button { flex: none; width: 3.3em; padding: 0; border: 0.2em solid transparent; border-radius: 0.4em; background: none; line-height: 0; } .booth-strip img { width: 100%; aspect-ratio: 2 / 3; border-radius: 0.2em; } .booth-strip button[aria-pressed=true] { border-color: var(--fox); }
+.booth-go { flex: none; width: 100%; border: 0; border-radius: 0.6em; background: var(--fox); color: #1B1206; font-size: 1.45em; font-weight: 700; padding: 0.7em; margin-top: 0.2em; } .booth-go:hover { background: #FF9636; } .booth-go:disabled { background: #4A3A28; color: #F3D9BC; cursor: wait; }
+.booth-sub { flex: none; width: 100%; border: 0.1em solid #4A5260; border-radius: 0.7em; background: none; color: #fff; font-size: 1.2em; font-weight: 600; padding: 0.7em; margin-top: 0.6em; }
+.booth-note { flex: none; font-size: 0.95em; color: #B6BECA; margin-top: 0.8em; text-align: center; word-break: keep-all; line-height: 1.45; }
+.booth-problem p { font-size: 1.3em; line-height: 1.7; text-align: center; word-break: keep-all; }
+.booth-view { position: relative; height: 100%; max-width: 100%; aspect-ratio: 500 / 660; border-radius: 0.8em; overflow: hidden; background: #242931; }
+.booth-view video, .booth-view canvas { width: 100%; height: 100%; object-fit: cover; display: block; } .booth-view video { transform: scaleX(-1); }
+/* 얼굴을 가리지 않게 위쪽에 둔다 */
+.booth-num { position: absolute; left: 50%; top: 0.22em; width: 1.35em; height: 1.35em; margin-left: -0.675em; border-radius: 50%; display: grid; place-items: center; font: 400 4.6em/1 var(--display); color: #fff; background: rgba(16, 18, 24, 0.6); animation: booth-num 1s ease-out both; } .booth-num:empty { visibility: hidden; }
+@keyframes booth-num { from { opacity: 0; transform: scale(1.35); } 22% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } to { opacity: 0.4; transform: scale(0.94); } }
+.booth-flash { position: absolute; inset: 0; background: #fff; opacity: 0; } .booth-flash.go { animation: booth-flash 0.45s ease-out; } @keyframes booth-flash { from { opacity: 0.95; } to { opacity: 0; } }
+.booth-cuts { flex: none; display: flex; gap: 0.6em; } .booth-cuts span { width: 4.4em; aspect-ratio: 500 / 660; border-radius: 0.5em; background: #242931; color: #8C95A3; display: grid; place-items: center; overflow: hidden; font-weight: 700; box-shadow: inset 0 0 0 0.15em #333A45; } .booth-cuts span.on { color: var(--fox); box-shadow: inset 0 0 0 0.18em var(--fox); } .booth-cuts canvas { width: 100%; height: 100%; display: block; }
+.booth-ticket { background: #FFFDF8; color: var(--ink); border-radius: 0.8em; padding: 1.8em 2.6em 1.7em; text-align: center; display: grid; gap: 0.3em; min-width: 20em; }
+.booth-ticket span { font-size: 1.3em; font-weight: 600; } .booth-ticket strong { font: 400 5em/1.1 var(--display); color: var(--fox-deep); } .booth-ticket em { font-style: normal; color: var(--ink-2); font-size: 1.1em; }
+/* 프린터 장면: 화면은 비우고 아래에 지금 무엇을 하는지만 적는다 */
+.booth.printing .booth-pad { display: none; }
+.booth-say { position: absolute; left: 50%; bottom: 1.4rem; transform: translateX(-50%); display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; background: rgba(20, 23, 28, 0.92); color: #fff; border-radius: 99px; padding: 0.6rem 0.9rem 0.6rem 1.2rem; font-size: 1rem; }
+.booth-say span { margin-right: 0.4rem; } .booth-say i { font-style: normal; font-weight: 600; font-size: 0.85rem; color: #A9B1BD; padding: 0.25rem 0.65rem; border-radius: 99px; background: #2A303A; } .booth-say i.done { color: #fff; } .booth-say i.on { background: var(--fox); color: #1B1206; }
+/* 다 나온 사진 */
+.booth.result { display: grid; place-items: center; background: rgba(20, 23, 28, 0.55); padding: 1rem; overflow: auto; }
+.booth.result .booth-pad { position: static; opacity: 1; display: grid; grid-template-columns: auto minmax(13rem, 17rem); align-items: center; gap: 1.6rem; background: #fff; color: var(--ink); border-radius: 18px; padding: 1.2rem 1.6rem 1.2rem 1.2rem; box-shadow: var(--shadow); font-size: 1rem; animation: booth-out 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes booth-out { from { opacity: 0; transform: translateY(2.5rem) scale(0.86); } to { opacity: 1; transform: none; } }
+.booth.result img { height: min(74vh, 40rem); aspect-ratio: 2 / 3; display: block; border-radius: 4px; box-shadow: 0 6px 22px rgba(31, 42, 68, 0.28); }
+.booth-end { display: grid; gap: 0.6rem; } .booth-end span { font: 400 1.5rem var(--display); color: var(--fox-deep); } .booth-end h3 { font: 400 1.7rem/1.2 var(--display); } .booth-end p { color: var(--ink-2); word-break: keep-all; margin-bottom: 0.4rem; } .booth-end .btn { width: 100%; }
+
 /* ---------- 포토부스 사진 틀 ---------- */
 .frame-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 0.8rem; max-width: 52rem; }
 .frame-group { grid-column: 1 / -1; margin: 0.5rem 0 0; font-size: 1rem; } .frame-group span { font-weight: 600; font-size: 0.86rem; color: var(--ink-3); }
@@ -499,6 +537,10 @@ button { cursor: pointer; }
   .howto { bottom: 4rem; padding: 0.8rem 0.9rem; width: calc(100% - 1rem); max-height: calc(100% - 10.5rem); overflow: auto; } .howto h2 { font-size: 1.1rem; margin-bottom: 0.5rem; } .howto ul { grid-template-columns: 1fr; gap: 0.5rem; } .howto svg { width: 2.1rem; height: 2.1rem; } .howto li b { font-size: 0.88rem; } .howto li span { font-size: 0.78rem; line-height: 1.4; } .howto-foot { margin-top: 0.6rem; font-size: 0.74rem; }
   .walk-near { bottom: 4.2rem; font-size: 0.9rem; } .walk-bar { left: 0.5rem; right: 0.5rem; bottom: 0.5rem; } .walk-bar > span { font-size: 0.78rem; } .stick { left: 0.6rem; bottom: 3.8rem; width: 6rem; height: 6rem; }
   .dock { left: 0.5rem; right: 0.5rem; bottom: 0.5rem; } .views { gap: 0.3rem; } .views .btn { padding: 0.5em 0.75em; font-size: 0.82rem; } .views { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; } .views > * { flex: none; } .seg.cam button { font-size: 0.8rem; padding: 0.3em 0.6em; }
+  /* 네 컷 사진: 휴대폰에서는 화면 전체를 쓴다 */
+  .booth.full { position: fixed; z-index: 30; background: #14171C; } .booth.full.printing { position: absolute; background: none; } .booth.full .booth-pad { border-radius: 0; }
+  .booth-say { font-size: 0.85rem; gap: 0.3rem; padding: 0.45rem 0.6rem 0.45rem 0.8rem; bottom: 0.8rem; } .booth-say i { padding: 0.2rem 0.45rem; font-size: 0.75rem; } .booth-say span { margin-right: 0.1rem; }
+  .booth.result { position: fixed; z-index: 30; } .booth.result .booth-pad { grid-template-columns: 1fr; justify-items: center; gap: 0.9rem; padding: 1rem; } .booth.result img { height: min(52vh, 30rem); } .booth-end { width: 100%; text-align: center; gap: 0.45rem; }
   /* 설명 카드는 아래에서 올라오게 해서 제목과 단추를 가리지 않는다 */
   .detail { left: 0.5rem; right: 0.5rem; top: auto; bottom: 0.5rem; width: auto; max-height: calc(100% - 6.2rem); overflow: auto; padding: 0.8rem 0.95rem 0.9rem; z-index: 3; }
   .tour-bar { top: 6rem; max-width: calc(100% - 1rem); }

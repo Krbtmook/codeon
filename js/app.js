@@ -411,7 +411,7 @@
     var keepRoute = actions.some(function (a) { return a.type === 'route'; });
     if (!keepRoute && map.isRouteOn() && actions.length) setRoute(false);
     // 지도를 움직이는 답인데 부를 따로 정하지 않았으면, 지금 운영하는 부를 보여 준다
-    if (actions.some(function (a) { return a.type !== 'frames' && a.type !== 'guide'; }) && !actions.some(function (a) { return a.type === 'part'; })) setPart(settings.livePart);
+    if (actions.some(function (a) { return a.type !== 'frames' && a.type !== 'guide' && a.type !== 'booth'; }) && !actions.some(function (a) { return a.type === 'part'; })) setPart(settings.livePart);
     actions.forEach(function (a) {
       if (a.type === 'part') setPart(a.part);
       else if (a.type === 'focus') { map.focus(a.ids); if (a.ids.length === 1) showDetail(a.ids[0]); else hideDetail(); }
@@ -421,6 +421,7 @@
       else if (a.type === 'tour') startTour();
       else if (a.type === 'frames') { openSheet('photo'); if (a.id) openFrame(a.id); }
       else if (a.type === 'guide') openHowto();
+      else if (a.type === 'booth') setTimeout(openBooth, 700);
     });
   }
 
@@ -557,7 +558,7 @@
         '<dt>도장</dt><dd>진로 전시는 도장이 없어요</dd></dl>';
     } else {
       html = '<div class="kind">' + KIND_LABEL[z.kind] + '</div><h3>' + esc(z.name) + '</h3><p>' + esc(z.desc) + '</p><dl><dt>자리</dt><dd>' + seats + '</dd></dl>' +
-        (z.kind === 'photo' && (DATA.photoFrames || []).length ? '<div class="row"><button type="button" class="btn small" data-open-frames>사진 틀 ' + DATA.photoFrames.length + '종 보기</button></div>' : '');
+        (z.kind === 'photo' && (DATA.photoFrames || []).length ? '<div class="row"><button type="button" class="btn small primary" data-open-booth>사진 찍어 보기</button><button type="button" class="btn small" data-open-frames>사진 틀 ' + DATA.photoFrames.length + '종 보기</button></div>' : '');
     }
     detail.style.setProperty('--accent', color);
     var stz = zoneStatus(id);
@@ -571,7 +572,15 @@
   detail.addEventListener('click', function (e) {
     if (e.target.closest('.close')) { hideDetail(); map.clear(); }
     else if (e.target.closest('[data-open-frames]')) openSheet('photo');
+    else if (e.target.closest('[data-open-booth]')) openBooth();
   });
+  // 촬영 태블릿 열기 (booth.js)
+  var booth = null;
+  function openBooth() {
+    if (!booth || booth.isOpen() || !splash.classList.contains('gone')) return;
+    stopTour(); setRoute(false); closeSheet(); closeHowto(); hideDetail(); $('lightbox').hidden = true; $('hint').hidden = true; if ($('app').scrollIntoView) window.scrollTo(0, 0);
+    booth.open();
+  }
 
   // ---------- 지도 보기 버튼 ----------
   // 동선 켜기/끄기. plan 을 주지 않으면 지금 혼잡도에 맞는 동선을 고른다.
@@ -737,8 +746,8 @@
     }
     if (id === 'photo') {
       var z = bot.zoneById.photo;
-      return '<p>' + esc(z.desc) + '</p><h3>이용 순서</h3><ol class="flow"><li>도장 ' + DATA.stamp.slots + '개 모으기</li><li>출구에서 포토부스 티켓 고르기</li><li>' + z.seats.join('·') + '번 책상 옆 포토부스에서 촬영</li><li>인화한 사진은 나중에 받기</li></ol>' +
-        '<p>포토부스에서는 도장을 찍지 않아요.</p><p><button type="button" class="btn" data-zone="photo">지도에서 포토부스 보기</button></p>' +
+      return '<p>' + esc(z.desc) + '</p><h3>이용 순서</h3><ol class="flow"><li>도장 ' + DATA.stamp.slots + '개 모으기</li><li>출구에서 포토부스 티켓 고르기</li><li>' + z.seats.join('·') + '번 책상 옆 포토부스에서 촬영</li><li>인화가 끝나면 티켓 번호로 사진 받기</li></ol>' +
+        '<p>포토부스에서는 도장을 찍지 않아요.</p><p><button type="button" class="btn" data-zone="photo">지도에서 포토부스 보기</button> <button type="button" class="btn primary" data-open-booth>사진 찍어 보기</button></p>' +
         ((DATA.photoFrames || []).length ? '<h3>사진 틀</h3><p>네 컷 사진은 아래 ' + DATA.photoFrames.length + '가지 틀 중 하나에 담겨요. 누르면 크게 볼 수 있어요.</p><div class="frame-grid">' +
           DATA.photoFrames.map(function (f, i, all) {
             var head = f.group && (!i || all[i - 1].group !== f.group) ? '<h4 class="frame-group">' + esc(f.group) + ' <span>' + all.filter(function (q) { return q.group === f.group; }).length + '가지</span></h4>' : '';
@@ -779,6 +788,7 @@
     }
     var fr = t.closest('[data-frame]');
     if (fr) { openFrame(fr.dataset.frame); return; }
+    if (t.closest('[data-open-booth]')) { openBooth(); return; }
     var zb = t.closest('[data-zone]');
     if (zb) { closeSheet(); setRoute(false); map.focus([zb.dataset.zone]); showDetail(zb.dataset.zone); }
   });
@@ -1034,6 +1044,7 @@
     if (DATA.showControls !== false) setTimeout(function () { if (splash.classList.contains('gone') && !map.isWalking() && detail.hidden && $('routeBar').hidden && !state.tour && messages.querySelectorAll('.msg.user').length === 0) openHowto(true); }, 500);
   }
   function resetAll() {
+    if (booth) booth.close();
     stopTour(); closeSheet(); closeLogin(); closeLab(); closeHowto(); hideDetail(); setRoute(false); map.walk(false); setChat(true);
     $('lightbox').hidden = true;
     logout();   // 자리를 비운 사이에 다른 사람이 관리자 패널을 쓰지 못하게
@@ -1088,6 +1099,12 @@
         setRoute(false);
         map.focus([id]); showDetail(id);
       },
+      onBooth: function () {
+        if (!splash.classList.contains('gone')) return;
+        stopTour(); closeHowto();
+        if (admin.onZone('photo')) return;
+        openBooth();
+      },
       onFox: function () {
         if (!splash.classList.contains('gone')) return;
         // 숨은 기능: 3초 안에 여우를 3번 누르면 여우가 하소연한다
@@ -1120,12 +1137,13 @@
       onUserMove: function () { $('hint').hidden = true; closeHowto(); if (state.tour) stopTour(); }
     });
     if (map.isReal) document.body.classList.add('real');
+    if (window.CODEON_BOOTH && DATA.photoBooth) booth = window.CODEON_BOOTH.create({ DATA: DATA, map: map, stage: $('stage'), busy: armIdle });
     setPart(settings.livePart);
     autoPart(); setInterval(autoPart, 20000);
     applyCrowd();
     greet();
     map.setAutoRotate(true);
-    window.CODEON_APP = { map: map, bot: bot, send: send, setChat: setChat, state: state, settings: function () { return settings; }, routePlan: routePlan, lab: lab, admin: admin };
+    window.CODEON_APP = { map: map, bot: bot, send: send, setChat: setChat, state: state, settings: function () { return settings; }, routePlan: routePlan, lab: lab, admin: admin, booth: booth };
   }
 
   // 3D 안의 글자(칠판, 좌석 번호)에 글꼴이 적용되도록, 글꼴을 먼저 불러온 뒤 시작한다
