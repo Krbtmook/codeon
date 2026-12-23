@@ -301,7 +301,7 @@
         return { html: '누구나 올 수 있어요. 전교생은 물론 <b>선생님도 참여할 수 있어요.</b> 입구에서 도장판을 받고 시작하면 돼요.', chips: ['뭐부터 하면 돼?', '체험 부스 뭐 있어?'], actions: [{ type: 'focus', ids: ['info'] }] };
       },
       stamp_lost: function () {
-        return { html: '도장판은 1인당 1장이고, <b>잃어버려도 다시 드리지 않아요.</b> 누가 주워서 맡겼을 수도 있으니 입구 안내에 먼저 물어보세요.', chips: ['입구 어디야?', '도장 어떻게 받아?'], actions: [{ type: 'focus', ids: ['info'] }] };
+        return { html: '도장판은 1인당 1장이고, <b>잃어버려도 다시 드리지 않아요.</b> 누가 주워서 맡겼을 수도 있으니 입구 안내에 먼저 물어보세요.' + CARD_PIC, chips: ['입구 어디야?', '도장 어떻게 받아?'], actions: [{ type: 'focus', ids: ['info'] }] };
       },
       help_desk: function () {
         return { html: '그건 제가 가진 자료에 없어요. 입구 안내 책상에 있는 부원에게 바로 말해 주세요. 다쳤거나 몸이 안 좋으면 가까운 부원이나 선생님께 먼저 알려 주세요.', chips: ['입구 어디야?'], actions: [{ type: 'focus', ids: ['info'] }] };
@@ -312,7 +312,7 @@
       stamp_how: function (ctx) {
         // 진로 전시를 콕 집어 물었으면 그 답부터 한다
         var lead = ctx && (ctx.field || /진로/.test(ctx.text || '')) ? '<b>진로 전시는 도장이 없어요.</b> 도장은 체험형 부스에서만 찍어 줘요. ' : '';
-        return { html: lead + '도장판에는 칸이 <b>' + DATA.stamp.slots + '개</b> 있어요.<ul>' + DATA.stamp.rules.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>',
+        return { html: lead + '도장판에는 칸이 <b>' + DATA.stamp.slots + '개</b> 있어요.' + CARD_PIC + '<ul>' + DATA.stamp.rules.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>',
           chips: ['도장 다 모으면 뭐 줘?', '도장판 어디서 받아?'], actions: [{ type: 'highlight', ids: ['info', 'A', 'B', 'C', 'D'] }] };
       },
       reward: function () {
@@ -328,8 +328,12 @@
           var said = (ctx.text || '').replace(/\s/g, ''), hit = frames.filter(function (f) { return said.indexOf(f.name.replace(/\s/g, '')) !== -1; })[0];
           if (hit) return { html: '<b>' + esc(hit.name) + '</b> 틀을 크게 띄워 드릴게요. 이전, 다음 단추로 다른 틀도 볼 수 있어요.', chips: ['사진 틀 보여줘', '포토부스 어떻게 해?'], actions: [{ type: 'frames', id: hit.id }] };
           var groups = []; frames.forEach(function (f) { if (groups.indexOf(f.group) < 0) groups.push(f.group); });
-          return { html: '포토부스 사진 틀은 모두 ' + frames.length + '가지예요. 화면에 띄워 드릴게요.<ul>' + groups.map(function (k) { return '<li>' + (k ? '<b>' + esc(k) + '</b>: ' : '') + frames.filter(function (f) { return f.group === k; }).map(function (f) { return esc(f.name); }).join(', ') + '</li>'; }).join('') + '</ul>',
-            chips: ['포토부스 어떻게 해?', '도장 다 모으면 뭐 줘?'], actions: [{ type: 'frames' }] };
+          // 두 장만 먼저 보여 주고, 나머지는 "전체 보기"로. 크리스마스나 베이직을 말했으면 그중에서 두 장
+          var only = groups.filter(function (k) { return k && said.indexOf(k) !== -1; }), list = only.length === 1 ? frames.filter(function (f) { return f.group === only[0]; }) : null;
+          var two = list ? list.slice(0, 2) : groups.length > 1 ? [frames[0], frames.filter(function (f) { return f.group === groups[1]; })[0]] : frames.slice(0, 2);
+          return { html: (list ? '<b>' + esc(only[0]) + '</b> 사진 틀은 ' + list.length + '가지예요.' : '포토부스 사진 틀은 모두 <b>' + frames.length + '가지</b>예요. ' + groups.map(function (k) { return esc(k) + ' ' + frames.filter(function (f) { return f.group === k; }).length + '가지'; }).join(', ') + '가 있어요.') +
+            '<div class="chat-pics">' + two.map(function (f) { return '<button type="button" data-pic="' + f.id + '"><img src="' + esc(f.file) + '" alt=""><span>' + esc(f.name) + '</span></button>'; }).join('') + '<button type="button" class="more" data-pic="all"><b>전체 보기</b><span>' + frames.length + '가지</span></button></div>',
+            chips: ['사진 찍어 보기', '포토부스 어떻게 해?'], actions: [] };
         }
         return { html: '<b>포토부스</b>는 ' + seatWhere(z) + '에 있어요. ' + esc(z.desc) + frameText + statusText('photo') + ' 도장 ' + DATA.stamp.slots + '개를 다 모아야 티켓을 고를 수 있어요.',
           chips: frames.length ? ['사진 찍어 보기', '사진 틀 보여줘', '포토부스까지 가는 동선'] : ['도장 다 모으면 뭐 줘?', '도장 어떻게 받아?'], actions: [{ type: 'focus', ids: ['photo'] }] };
@@ -459,9 +463,12 @@
     var PRONOUN = /(거기|그팀|그 팀|그거|그 부스|그부스|걔네|그곳|그 전시)/;
 
     /* 배치에 있는 물건과 앉는 자리를 묻는 말. 학습한 문장에 없던 말이라 규칙으로 챙긴다 (data.js 의 배치를 바꾸면 여기 문장도 함께 본다) */
+    var CARD_PIC = '<div class="chat-pics"><button type="button" class="wide" data-pic="stamp"><img src="assets/stamp-card.jpg" alt="코드온 도장판"><span>도장판 크게 보기</span></button></div>';
     function spotRule(raw) {
       var q = raw.replace(/\s+/g, ''), where = [{ type: 'focus', ids: ['photo'] }], res = null, seats = (zoneById.photo || {}).seats || [];
       if (/칠판/.test(q) && /붙|걸려|걸린|전시|포스터|작품/.test(q)) { res = HANDLERS.list_exhibit({ text: raw }); res.intent = 'list_exhibit'; }
+      // 도장판이 어떻게 생겼는지, 보여 달라는 말
+      else if (/(도장판|스탬프판|스탬프용지|도장용지|스탬프카드|도장카드)/.test(q) && /(생겼|보여|사진|모양|그림|이미지|뭐야|뭐예요|뭔데|무엇)/.test(q)) { res = { html: '이게 <b>도장판</b>이에요. 입구에서 1인당 1장 받고, 체험 부스에서 도장 ' + DATA.stamp.slots + '개를 모으면 돼요.' + CARD_PIC, actions: [{ type: 'focus', ids: ['info'] }], chips: ['도장 어떻게 받아?', '도장 다 모으면 뭐 줘?'], intent: 'stamp_how' }; }
       // 화면 속 태블릿으로 지금 찍어 보기
       else if (DATA.photoBooth && /(사진|네컷|셀카|태블릿)/.test(q) && /찍어(보기|볼래|볼게|보자|봐도|볼수|보고싶)|(지금|여기서|화면에서|챗봇에서).{0,8}찍/.test(q) && !/어디|언제/.test(q)) res = { html: '화면 속 <b>촬영 태블릿</b>을 열어 드릴게요. 네 컷을 찍으면 대기번호가 뜨고, 프린터에서 사진이 나와요.<p class="dim">체험용이라 종이 사진은 나오지 않아요.</p>', actions: [{ type: 'booth' }], chips: ['포토부스 어떻게 해?'], intent: 'photo' };
       else if (/머리띠|헤어밴드/.test(q)) res = { html: '촬영용 <b>머리띠</b>는 교실 왼쪽 벽에 붙은 ' + seats[2] + '번 테이블에 있어요. 골라서 쓰고 옆의 촬영 태블릿 앞에서 찍으면 돼요. 포토부스는 출구에서 티켓을 받은 사람만 찍을 수 있어요.', actions: where, chips: ['포토부스 어떻게 해?', '도장 어떻게 받아?'], intent: 'photo' };

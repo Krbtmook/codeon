@@ -202,6 +202,11 @@ button { cursor: pointer; }
 .walk-near { position: absolute; left: 50%; bottom: 5.2rem; transform: translateX(-50%); display: flex; align-items: center; gap: 0.5rem; border: 0; border-radius: 99px; background: var(--ink); color: #fff; padding: 0.6rem 1.2rem 0.6rem 0.75rem; font-size: 1rem; font-weight: 700; white-space: nowrap; box-shadow: var(--shadow); }
 .aim { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px rgba(31, 42, 68, 0.55); }
 .stick { display: none; position: absolute; left: 1rem; bottom: 4.6rem; width: 7rem; height: 7rem; border-radius: 50%; background: rgba(255, 255, 255, 0.55); border: 2px solid rgba(31, 42, 68, 0.25); touch-action: none; } .stick i { position: absolute; left: 50%; top: 50%; width: 3rem; height: 3rem; margin: -1.5rem 0 0 -1.5rem; border-radius: 50%; background: var(--ink); opacity: 0.85; }
+/* 조준점이 무언가에 닿으면 커지고 주황색이 된다 */
+.aim { transition: transform 0.12s ease, background 0.12s ease; } .aim.on { background: var(--fox); transform: scale(1.7); }
+.walk-chip { position: absolute; left: 1rem; top: 5.6rem; background: var(--ink); color: #fff; border-radius: 99px; padding: 0.45rem 1rem; font-weight: 700; font-size: 0.95rem; }
+.walk-say { position: absolute; left: 50%; bottom: 9.4rem; transform: translateX(-50%); max-width: min(40rem, calc(100% - 2rem)); width: max-content; background: rgba(20, 24, 32, 0.86); color: #fff; border-radius: 12px; padding: 0.7rem 1.1rem; font-size: 1.05rem; line-height: 1.5; word-break: keep-all; overflow: hidden; }
+.walk-say b { color: #FFB56B; margin-right: 0.6em; } .walk-say i { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--fox); transform-origin: left; animation: say-bar linear both; } @keyframes say-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 /* 앉기 단추: 설명 보기 단추와 겹치지 않게, 둘 다 나올 때는 설명 단추를 위로 올린다 */
 .walk-sit { background: #2F6F4F; }
 .walk-near.lifted { bottom: 8.6rem; }
@@ -377,6 +382,13 @@ button { cursor: pointer; }
 .booth.result img { height: min(74vh, 40rem); aspect-ratio: 2 / 3; display: block; border-radius: 4px; box-shadow: 0 6px 22px rgba(31, 42, 68, 0.28); }
 .booth-end { display: grid; gap: 0.6rem; } .booth-end span { font: 400 1.5rem var(--display); color: var(--fox-deep); } .booth-end h3 { font: 400 1.7rem/1.2 var(--display); } .booth-end p { color: var(--ink-2); word-break: keep-all; margin-bottom: 0.4rem; } .booth-end .btn { width: 100%; }
 
+/* 챗봇 답 속의 그림 */
+.chat-pics { display: flex; gap: 0.5rem; margin-top: 0.6rem; align-items: stretch; } .chat-pics button { border: 1.5px solid var(--line); background: #fff; border-radius: 12px; padding: 0.35rem 0.35rem 0.45rem; display: grid; gap: 0.3rem; align-content: start; text-align: center; font-size: 0.78rem; font-weight: 600; line-height: 1.3; flex: 1 1 0; min-width: 0; word-break: keep-all; } .chat-pics button:hover { border-color: var(--fox); }
+.chat-pics img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 7px; display: block; } .chat-pics .wide img { aspect-ratio: auto; } .chat-pics .more { align-content: center; background: var(--ink); border-color: var(--ink); color: #fff; } .chat-pics .more b { font-size: 0.95rem; }
+.chat-pics + ul { margin-top: 0.6rem; }
+.stamp-card { width: min(100%, 34rem); border-radius: 10px; border: 1px solid var(--line); display: block; margin: 0.7rem 0 0.4rem; } .frame-sum { display: flex; gap: 0.5rem; margin-bottom: 0.4rem; } .frame-sum b { background: var(--soft); border-radius: 99px; padding: 0.3rem 0.85rem; }
+.lightbox.single [data-step] { display: none; }
+
 /* ---------- 포토부스 사진 틀 ---------- */
 .frame-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 0.8rem; max-width: 52rem; }
 .frame-group { grid-column: 1 / -1; margin: 0.5rem 0 0; font-size: 1rem; } .frame-group span { font-weight: 600; font-size: 0.86rem; color: var(--ink-3); }
@@ -535,6 +547,7 @@ button { cursor: pointer; }
   .topbar .seg small:not(.live) { display: none; } .topbar .btn.icon { padding: 0; } .topbar .crowd-flag { display: none; }
   .temp-flag { font-size: 0.7rem; }
   .howto { bottom: 4rem; padding: 0.8rem 0.9rem; width: calc(100% - 1rem); max-height: calc(100% - 10.5rem); overflow: auto; } .howto h2 { font-size: 1.1rem; margin-bottom: 0.5rem; } .howto ul { grid-template-columns: 1fr; gap: 0.5rem; } .howto svg { width: 2.1rem; height: 2.1rem; } .howto li b { font-size: 0.88rem; } .howto li span { font-size: 0.78rem; line-height: 1.4; } .howto-foot { margin-top: 0.6rem; font-size: 0.74rem; }
+  .walk-say { bottom: 11rem; font-size: 0.9rem; padding: 0.55rem 0.8rem; } .walk-chip { left: 0.5rem; top: 6rem; font-size: 0.82rem; padding: 0.35rem 0.8rem; }
   .walk-near { bottom: 4.2rem; font-size: 0.9rem; } .walk-bar { left: 0.5rem; right: 0.5rem; bottom: 0.5rem; } .walk-bar > span { font-size: 0.78rem; } .stick { left: 0.6rem; bottom: 3.8rem; width: 6rem; height: 6rem; }
   .dock { left: 0.5rem; right: 0.5rem; bottom: 0.5rem; } .views { gap: 0.3rem; } .views .btn { padding: 0.5em 0.75em; font-size: 0.82rem; } .views { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; } .views > * { flex: none; } .seg.cam button { font-size: 0.8rem; padding: 0.3em 0.6em; }
   /* 네 컷 사진: 휴대폰에서는 화면 전체를 쓴다 */

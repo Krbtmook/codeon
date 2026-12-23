@@ -144,7 +144,7 @@
 
   // ---------- 움직임 ----------
   function create(DATA, random, opt) {
-    var rnd = random || Math.random, C = classroom(DATA, opt), agents = [], weights = {}, mode = { visits: [2, 4], wait: [5, 14], spread: false }, clock = 0, guest = null;
+    var rnd = random || Math.random, C = classroom(DATA, opt), agents = [], weights = {}, mode = { visits: [2, 4], wait: [5, 14], spread: false }, clock = 0, guests = [];
     function rand(a, b) { return a + rnd() * (b - a); }
     function inRect(r, x, z, m) { return x > r[0] - m && x < r[1] + m && z > r[2] - m && z < r[3] + m; }
     // 가구 안에 들어가는 자리는 뺀다 (책상 배치를 고쳤을 때를 위해)
@@ -220,7 +220,7 @@
     function goOut(a, wait) { leave(a); a.out = true; a.state = 'out'; a.wait = wait; a.x = 90; a.z = 90; a.vx = a.vz = 0; a.path = null; a.leaving = false; }
     function comeIn(a) {
       if (agents.some(function (b) { return !b.out && Math.hypot(b.x - C.enter.x, b.z - C.enter.z) < 0.75; })) { a.wait = rand(0.3, 0.9); return; }   // 문 앞이 빌 때까지 기다린다
-      a.out = false; a.x = C.enter.x; a.z = C.enter.z; a.yaw = -Math.PI / 2; a.vx = a.vz = a.v = 0; a.show = 0; a.plan = makePlan(); a.step = -1; next(a);
+      a.out = false; a.x = C.enter.x; a.z = C.enter.z; a.yaw = -Math.PI / 2; a.vx = a.vz = a.v = 0; a.show = 0; a.card = false; a.plan = makePlan(); a.step = -1; next(a);
     }
     function add() {
       var i = agents.length, a = { i: i, x: 90, z: 90, vx: 0, vz: 0, gx: 0, gz: 0, v: 0, yaw: 0, phase: rnd(), amp: 0, show: 1, r: R, size: 0.94 + ((i * 37) % 11) / 90,
@@ -229,6 +229,7 @@
       // 처음 켰을 때는 방 안 여기저기에 이미 와 있는 것처럼 놓는다
       a.plan = makePlan(); a.step = Math.floor(rnd() * a.plan.length);
       for (var k = 0; k < a.plan.length && !a.slot; k++) { a.step = (a.step + 1) % a.plan.length; var s = freeSlot(a.plan[a.step]); if (s) { s.by = a; a.slot = s; } }
+      a.card = !!a.slot && a.step > 0 && a.slot.zone !== 'photo';
       if (a.slot && a.slot.seat) { var st = a.slot.seat; a.x = st.x; a.z = st.z; a.yaw = st.yaw; a.state = 'seat'; a.sp = 1; a.sd = pathLen(st.path); a.sitK = 1; a.wait = rand(1, 18); }
       else if (a.slot) { a.x = a.slot.x; a.z = a.slot.z; a.state = 'stay'; a.wait = rand(0.5, 14); a.yaw = Math.atan2(a.slot.look.x - a.x, a.slot.look.z - a.z); }
       else goOut(a, rand(0.5, 25));
@@ -286,7 +287,7 @@
           h = still ? hit(b.x - a.x, b.z - a.z, vx, vz, rr) : hit(b.x - a.x, b.z - a.z, 2 * vx - a.vx - b.vx, 2 * vz - a.vz - b.vz, rr);
           if (h < t) t = h;
         }
-        if (guest) { h = hit(guest.x - a.x, guest.z - a.z, vx - guest.vx, vz - guest.vz, a.r + 0.36); if (h < t) t = h; }
+        for (j = 0; j < guests.length; j++) { h = hit(guests[j].x - a.x, guests[j].z - a.z, vx - guests[j].vx, vz - guests[j].vz, a.r + (guests[j].r0 ? guests[j].r0 + 0.1 : 0.36)); if (h < t) t = h; }
         for (j = 0; j < C.discs.length; j++) { h = hit(C.discs[j].x - a.x, C.discs[j].z - a.z, vx, vz, a.r * 0.8 + C.discs[j].r); if (h < t) t = h; }
         for (j = 0; j < rs.length; j++) for (var s = 0.25; s < 1; s += 0.3) if (s < t && inRect(rs[j], a.x + vx * s, a.z + vz * s, FURN)) t = s;
         if (t < 2.6) cost += 0.55 / (t + 0.12);
@@ -303,14 +304,14 @@
     }
 
     function step(dt, visitor) {
-      dt = Math.min(dt, 0.05); clock += dt; guest = visitor || null;
+      dt = Math.min(dt, 0.05); clock += dt; guests = !visitor ? [] : visitor.length === undefined ? [visitor] : visitor;   // 1인칭으로 걷는 나, 동선 안내 아바타
       var i, j, a, b, n = agents.length;
       for (i = 0; i < n; i++) {
         a = agents[i]; a.ox = a.x; a.oz = a.z;
         if (a.show < 1) a.show = Math.min(1, a.show + dt * 3.5);
         if (a.out) { a.wait -= dt; if (a.wait <= 0) comeIn(a); a.ox = a.x; a.oz = a.z; continue; }
         if (a.state === 'seat') { seated(a, dt); continue; }
-        if (a.state === 'stay') { a.wait -= dt; if (a.wait <= 0) next(a); }
+        if (a.state === 'stay') { a.wait -= dt; if (a.wait <= 0) { if (a.slot && a.slot.zone === 'info') a.card = true; if (a.slot && a.slot.zone === 'check') a.card = false; next(a); } }
         a.think -= dt; if (a.think <= 0) { a.think += THINK; choose(a); }
         var ax = (a.wx || 0) - a.vx, az = (a.wz || 0) - a.vz, m = Math.hypot(ax, az), lim = 2.6 * dt;
         if (m > lim) { ax *= lim / m; az *= lim / m; }
@@ -330,7 +331,7 @@
             a.x -= dx * push * wa; a.z -= dz * push * wa; b.x += dx * push * wb; b.z += dz * push * wb;
           }
           if (a.state === 'seat') continue;
-          if (guest) { var hx = a.x - guest.x, hz = a.z - guest.z, hd = Math.hypot(hx, hz), hm = a.r + 0.24; if (hd < hm && hd > 1e-4) { var hp = Math.min((hm - hd) * 0.7, 1.1 * dt) / hd; a.x += hx * hp; a.z += hz * hp; } }
+          guests.forEach(function (guest) { var hx = a.x - guest.x, hz = a.z - guest.z, hd = Math.hypot(hx, hz), hm = a.r + (guest.r0 || 0.24); if (hd < hm && hd > 1e-4) { var hp = Math.min((hm - hd) * 0.7, (guest.r0 ? 2.4 : 1.1) * dt) / hd; a.x += hx * hp; a.z += hz * hp; } });
           C.discs.forEach(function (o) { var ex = a.x - o.x, ez = a.z - o.z, e = Math.hypot(ex, ez), mn = o.r + a.r * 0.7; if (e < mn && e > 1e-4) { a.x += ex / e * (mn - e); a.z += ez / e * (mn - e); } });
           C.rects.forEach(function (r) {
             if (!inRect(r, a.x, a.z, FURN)) return;
@@ -364,6 +365,17 @@
         gaitStep(a, ds, Math.abs(rate), dt);
       }
     }
+    // 동선 안내 아바타: 가는 쪽(dx, dz) 바로 앞에 사람이 있으면 늦춘다. 오래 막히면 천천히 헤치고 간다 (0 멈춤 ~ 1 그대로)
+    function pace(w, dx, dz, dt) {
+      var k = 1, L = Math.hypot(dx, dz) || 1;
+      agents.forEach(function (a) {
+        if (a.out || a.state === 'seat') return;
+        var px = a.x - w.x, pz = a.z - w.z, d = Math.hypot(px, pz); if (d > 1.3 || d < 1e-4 || (px * dx + pz * dz) / d / L < 0.3) return;
+        k = Math.min(k, clamp((d - 0.66) / 0.5, 0, 1));
+      });
+      w.waited = k < 0.35 ? (w.waited || 0) + dt : Math.max(0, (w.waited || 0) - dt * 2);
+      return w.waited > 0.9 ? Math.max(k, 0.4) : k;
+    }
     // 1인칭으로 걷는 사람(m)이 가구와 벽, 다른 사람을 뚫지 못하게 한다
     function block(m, extra) {
       for (var it = 0; it < 3; it++) {
@@ -377,7 +389,7 @@
         m.x = clamp(m.x, C.room.x0 + 0.28, C.room.x1 - 0.28); m.z = clamp(m.z, C.room.z0 + 0.28, C.room.z1 - 0.28);
       }
     }
-    return { agents: agents, step: step, setCount: setCount, room: C, block: block, R: R };
+    return { agents: agents, step: step, setCount: setCount, room: C, block: block, pace: pace, R: R };
   }
 
   // ---------- 걸음 ----------
@@ -419,6 +431,7 @@
     var c = Math.cos(tau * p), big = amp * clamp((a.v || 0) / 0.9, 0.25, 1);
     out.armL = (0.31 * c + 0.05) * big; out.armR = (-0.31 * c + 0.05) * big;            // 팔은 다리와 반대로
     out.elbL = -big * (0.1 - 0.12 * c); out.elbR = -big * (0.1 + 0.12 * c);
+    if (a.card) { out.armL = (0.14 * c + 0.03) * big; out.elbL = -0.34 - 0.05 * big; }                                  // 도장판을 든 팔은 조금만 굽힌다 (앞으로 내밀면 옆 사람 몸에 닿는다)
     out.twist = -0.075 * big * c; out.lean = 0.045 * big;
     out.sway = -0.016 * amp * Math.sin(tau * p) + (1 - amp) * 0.012 * Math.sin(time * 0.5 + (a.seed || 0)); out.roll = (1 - amp) * 0.014 * Math.sin(time * 0.5 + (a.seed || 0));
     // 앉은 자세: 엉덩이를 의자 높이로 내리고, 허벅지는 앞으로, 정강이는 아래로. 손은 책상 위에서 자판을 친다.

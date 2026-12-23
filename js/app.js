@@ -419,7 +419,7 @@
       else if (a.type === 'overview') { hideDetail(); map.overview(); }
       else if (a.type === 'route') { hideDetail(); setRoute(true, pendingPlan); pendingPlan = null; }
       else if (a.type === 'tour') startTour();
-      else if (a.type === 'frames') { openSheet('photo'); if (a.id) openFrame(a.id); }
+      else if (a.type === 'frames') { if (a.id) openFrame(a.id); else openSheet('photo'); }
       else if (a.type === 'guide') openHowto();
       else if (a.type === 'booth') setTimeout(openBooth, 700);
     });
@@ -428,6 +428,8 @@
   messages.addEventListener('click', function (e) {
     var t = e.target;
     if (t.closest('.chips') && t.tagName === 'BUTTON') { send(t.textContent); return; }
+    var pic = t.closest('[data-pic]');
+    if (pic) { if (pic.dataset.pic === 'all') openSheet('photo'); else if (pic.dataset.pic === 'stamp') openPicture('assets/stamp-card.jpg', '도장판'); else openFrame(pic.dataset.pic); return; }
     var link = t.closest('.inline-link');
     if (link) {
       if (link.dataset.team) send(bot.teamById[link.dataset.team].name + ' 어디야?');
@@ -575,7 +577,7 @@
     else if (e.target.closest('[data-open-booth]')) openBooth();
   });
   // 촬영 태블릿 열기 (booth.js)
-  var booth = null;
+  var booth = null, quest = null;
   function openBooth() {
     if (!booth || booth.isOpen() || !splash.classList.contains('gone')) return;
     stopTour(); setRoute(false); closeSheet(); closeHowto(); hideDetail(); $('lightbox').hidden = true; $('hint').hidden = true; if ($('app').scrollIntoView) window.scrollTo(0, 0);
@@ -639,7 +641,7 @@
 
   // ---------- 1인칭으로 걷기 (움직임은 map3d.js) ----------
   $('walkExit').addEventListener('click', function () { map.walk(false); hideDetail(); });
-  $('walkNear').addEventListener('click', function () { map.inspect(); });
+  $('walkNear').addEventListener('click', function () { map.act(); });
   $('walkSit').addEventListener('click', function () { map.sit(); });
   // 터치 화면용 조이스틱
   (function () {
@@ -739,8 +741,7 @@
         }).join('') + '</div>';
     }
     if (id === 'stamp') {
-      return '<p>도장판의 칸 ' + s.slots + '개를 모두 채워 출구로 오세요.</p><div class="stamp-board">' +
-        [1, 2, 3, 4].slice(0, s.slots).map(function (n) { return '<div class="stamp-slot"><span><b>' + n + '</b>체험형 부스</span></div>'; }).join('') + '</div>' +
+      return '<p>도장판의 칸 ' + s.slots + '개를 모두 채워 출구로 오세요.</p><img class="stamp-card" src="assets/stamp-card.jpg" alt="도장판: 도장 칸 ' + s.slots + '개와 코드온 여우 그림">' +
         '<h3>도장 받는 법</h3><ul class="rule-list">' + s.rules.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' +
         '<h3>다 모으면</h3><p>' + esc(s.reward) + ' ' + esc(s.snackNote) + '</p>';
     }
@@ -748,7 +749,7 @@
       var z = bot.zoneById.photo;
       return '<p>' + esc(z.desc) + '</p><h3>이용 순서</h3><ol class="flow"><li>도장 ' + DATA.stamp.slots + '개 모으기</li><li>출구에서 포토부스 티켓 고르기</li><li>' + z.seats.join('·') + '번 책상 옆 포토부스에서 촬영</li><li>인화가 끝나면 티켓 번호로 사진 받기</li></ol>' +
         '<p>포토부스에서는 도장을 찍지 않아요.</p><p><button type="button" class="btn" data-zone="photo">지도에서 포토부스 보기</button> <button type="button" class="btn primary" data-open-booth>사진 찍어 보기</button></p>' +
-        ((DATA.photoFrames || []).length ? '<h3>사진 틀</h3><p>네 컷 사진은 아래 ' + DATA.photoFrames.length + '가지 틀 중 하나에 담겨요. 누르면 크게 볼 수 있어요.</p><div class="frame-grid">' +
+        ((DATA.photoFrames || []).length ? '<h3>사진 틀 ' + DATA.photoFrames.length + '가지</h3><p class="frame-sum">' + frameGroups().map(function (g) { return '<b>' + esc(g.name) + ' ' + g.n + '가지</b>'; }).join('') + '</p><p>이 중 하나를 골라 네 컷 사진을 담아요. 누르면 크게 볼 수 있어요.</p><div class="frame-grid">' +
           DATA.photoFrames.map(function (f, i, all) {
             var head = f.group && (!i || all[i - 1].group !== f.group) ? '<h4 class="frame-group">' + esc(f.group) + ' <span>' + all.filter(function (q) { return q.group === f.group; }).length + '가지</span></h4>' : '';
             return head + '<button type="button" class="frame" data-frame="' + f.id + '"><img src="' + esc(f.file) + '" alt="' + esc(f.name) + ' 사진 틀" loading="lazy"><span>' + esc(f.name) + '</span></button>';
@@ -756,6 +757,7 @@
     }
     return '';
   }
+  function frameGroups() { var out = []; (DATA.photoFrames || []).forEach(function (f) { var g = out.filter(function (q) { return q.name === f.group; })[0]; if (g) g.n++; else out.push({ name: f.group, n: 1 }); }); return out; }
   function openSheet(tab) {
     closeHowto();
     $('tabs').innerHTML = TABS.map(function (t) {
@@ -827,9 +829,11 @@
     if (!f) return;
     $('lightboxImg').src = f.file; $('lightboxImg').alt = f.name + ' 사진 틀';
     $('lightboxName').textContent = f.name + ' (' + (i + 1) + '/' + frames.length + ')';
-    $('lightbox').dataset.index = String(i);
+    $('lightbox').dataset.index = String(i); $('lightbox').classList.remove('single');
     $('lightbox').hidden = false;
   }
+  // 그림 한 장 크게 보기 (도장판)
+  function openPicture(src, name) { $('lightboxImg').src = src; $('lightboxImg').alt = name; $('lightboxName').textContent = name; $('lightbox').classList.add('single'); $('lightbox').hidden = false; }
   $('lightbox').addEventListener('click', function (e) {
     var step = e.target.closest('[data-step]');
     if (step) {
@@ -1045,6 +1049,7 @@
   }
   function resetAll() {
     if (booth) booth.close();
+    if (quest) quest.reset();
     stopTour(); closeSheet(); closeLogin(); closeLab(); closeHowto(); hideDetail(); setRoute(false); map.walk(false); setChat(true);
     $('lightbox').hidden = true;
     logout();   // 자리를 비운 사이에 다른 사람이 관리자 패널을 쓰지 못하게
@@ -1122,28 +1127,40 @@
       // 1인칭으로 걷기
       onWalk: function (on, locked) {
         $('stage').classList.toggle('walking', on);
-        $('walkUi').hidden = !on; $('walkAim').hidden = !locked;
+        $('walkUi').hidden = !on; $('walkAim').hidden = !on; if (quest) quest.walk(on);
         $('walkLook').innerHTML = locked ? '<kbd>마우스</kbd> 둘러보기 <kbd>Esc</kbd> 마우스 풀기' : '<kbd>끌기</kbd> 둘러보기 <kbd>Esc</kbd> 그만';
       },
-      onNear: function (id) {
-        var b = $('walkNear');
-        b.hidden = !id;
-        if (id) b.querySelector('span').textContent = map.zoneTitle(id) + ' 설명 보기';
-        if (!id || id !== state.detailId) hideDetail();
+      // 조준점이 무엇을 가리키는지. 단추 글자는 도장판 체험(quest.js)이 정한다
+      onAim: function (t) {
+        var b = $('walkNear'), text = t && quest ? quest.label(t) : '';
+        if (t && t.kind === 'zone' && !detail.hidden && state.detailId === t.zone && /설명 보기$/.test(text)) text = '설명 닫기';
+        b.hidden = !t; $('walkAim').classList.toggle('on', !!t);
+        if (t && b.querySelector('span').textContent !== text) b.querySelector('span').textContent = text;
       },
-      onInspect: function (id) { if (!detail.hidden && state.detailId === id) hideDetail(); else showDetail(id); },
+      onAct: function (t) {
+        if (quest && quest.act(t)) return;
+        if (t.kind === 'fox') map.pokeFox();
+        else if (t.kind === 'zone') { if (!detail.hidden && state.detailId === t.zone) { hideDetail(); map.setCard(null); } else { showDetail(t.zone); map.setCard(t.zone); } }
+      },
+      onLeave: function () { hideDetail(); map.setCard(null); },
+      canPan: function () { return splash.classList.contains('gone') && $('sheet').hidden && $('login').hidden && $('lab').hidden && $('lightbox').hidden; },
       // 빈 의자 가까이 가면 앉기 단추가 나온다
       onSeat: function (s) { var b = $('walkSit'); b.hidden = !s; b.querySelector('span').textContent = s === 'sit' ? '일어서기' : '앉기'; $('walkNear').classList.toggle('lifted', !!s); },
       onUserMove: function () { $('hint').hidden = true; closeHowto(); if (state.tour) stopTour(); }
     });
     if (map.isReal) document.body.classList.add('real');
+    // 1인칭 도장판 체험
+    if (window.CODEON_QUEST && window.CODEON_CARD) quest = window.CODEON_QUEST.create({
+      DATA: DATA, map: map, ui: $('walkUi'), booth: openBooth, zone: zoneDef, teamOf: teamOfZone, title: map.zoneTitle,
+      detail: function (id) { showDetail(id); map.setCard(id); }, chip: function (text) { var c = $('walkChip'); c.hidden = !text; c.textContent = text; }
+    });
     if (window.CODEON_BOOTH && DATA.photoBooth) booth = window.CODEON_BOOTH.create({ DATA: DATA, map: map, stage: $('stage'), busy: armIdle });
     setPart(settings.livePart);
     autoPart(); setInterval(autoPart, 20000);
     applyCrowd();
     greet();
     map.setAutoRotate(true);
-    window.CODEON_APP = { map: map, bot: bot, send: send, setChat: setChat, state: state, settings: function () { return settings; }, routePlan: routePlan, lab: lab, admin: admin, booth: booth };
+    window.CODEON_APP = { map: map, bot: bot, send: send, setChat: setChat, state: state, settings: function () { return settings; }, routePlan: routePlan, lab: lab, admin: admin, booth: booth, quest: quest };
   }
 
   // 3D 안의 글자(칠판, 좌석 번호)에 글꼴이 적용되도록, 글꼴을 먼저 불러온 뒤 시작한다

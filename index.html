@@ -70,10 +70,10 @@
     <section class="howto" id="howto" hidden aria-labelledby="howtoTitle">
       <h2 id="howtoTitle">이렇게 움직여요</h2>
       <ul>
-        <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="13" y="6" width="14" height="22" rx="7"/><path d="M20 11v5M7 17l-4 4 4 4M33 17l4 4-4 4M4 21h6M30 21h6"/></svg><div><b>지도 돌려 보기</b><span class="mouse">끌면 돌아가고, 휠로 커져요</span><span class="finger">한 손가락으로 돌리고, 두 손가락으로 키워요</span></div></li>
+        <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="13" y="6" width="14" height="22" rx="7"/><path d="M20 11v5M7 17l-4 4 4 4M33 17l4 4-4 4M4 21h6M30 21h6"/></svg><div><b>지도 돌려 보기</b><span class="mouse">끌면 돌아가고, 휠로 커져요. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>로 옮겨요</span><span class="finger">한 손가락으로 돌리고, 두 손가락으로 키워요</span></div></li>
         <li><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 27h22M8 27v8M24 27v8M11 27v-8h10v8"/><path d="M25 8l9 9-4 .6 2.4 5-2.6 1.2-2.3-5-2.9 2.8z"/></svg><div><b>부스 알아보기</b><span>책상이나 이름표를 누르면 설명이 나와요</span></div></li>
         <li><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 8h28v18H19l-7 7v-7H6zM13 15h14M13 20h9"/></svg><div><b>궁금한 것 묻기</b><span>챗봇에게 "로봇 축구 어디야?"처럼 적어 보세요</span></div></li>
-        <li><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="21" cy="7" r="3.5"/><path d="M21 13l-3 10 6 5 1 8M18 23l-3 6-6 4M20 15l-7 4-1 5M21 15l5 5 6 1"/></svg><div><b>직접 걸어 다니기</b><span class="mouse"><kbd>직접 걷기</kbd> 누르고 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, 부스 앞에서 <kbd>E</kbd>, 빈 의자 앞에서 <kbd>F</kbd> 앉기</span><span class="finger"><kbd>직접 걷기</kbd> 누르고 왼쪽 원을 밀어요. 빈 의자 앞에서는 앉기 단추가 나와요</span></div></li>
+        <li><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="21" cy="7" r="3.5"/><path d="M21 13l-3 10 6 5 1 8M18 23l-3 6-6 4M20 15l-7 4-1 5M21 15l5 5 6 1"/></svg><div><b>직접 걸어 다니기</b><span class="mouse"><kbd>직접 걷기</kbd> 누르고 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>로 걸어요. 조준점을 대고 <kbd>E</kbd>, 빈 의자에는 <kbd>F</kbd></span><span class="finger"><kbd>직접 걷기</kbd> 누르고 왼쪽 원을 밀어요. 조준점을 대면 단추가 나와요</span></div></li>
       </ul>
       <div class="howto-foot"><span><b>?</b> 단추로 언제든 다시 볼 수 있어요</span><button class="btn primary" id="howtoOk" type="button">알겠어요</button></div>
     </section>
@@ -82,16 +82,17 @@
     <div class="walk-ui" id="walkUi" hidden>
       <i class="aim" id="walkAim" aria-hidden="true"></i>
       <button class="walk-near" id="walkNear" type="button" hidden><kbd>E</kbd><span></span></button>
+      <p class="walk-chip" id="walkChip" hidden></p>
       <button class="walk-near walk-sit" id="walkSit" type="button" hidden><kbd>F</kbd><span>앉기</span></button>
       <div class="stick" id="stick" aria-hidden="true"><i></i></div>
       <div class="walk-bar">
-        <span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 <kbd>Shift</kbd> 빨리 <kbd>F</kbd> 앉기 <span id="walkLook"></span></span>
+        <span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 <kbd>Shift</kbd> 빨리 <kbd>E</kbd> 쓰기 <kbd>F</kbd> 앉기 <span id="walkLook"></span></span>
         <span class="touch">왼쪽 원을 밀면 걷고, 화면을 끌면 둘러봐요</span>
         <button class="btn small" id="walkExit" type="button">그만 걷기</button>
       </div>
     </div>
 
-    <p class="hint" id="hint">끌어서 돌리기 · 휠로 확대 · 책상을 눌러 보세요</p>
+    <p class="hint" id="hint">끌어서 돌리기 · WASD로 옮기기 · 휠로 확대 · 책상을 눌러 보세요</p>
   </main>
 
   <!-- 오른쪽: 챗봇 -->
@@ -220,6 +221,8 @@
 <script src="js/crowd.js"></script>
 <script src="js/map3d.js"></script>
 <script src="js/booth.js"></script>
+<script src="js/quest-data.js"></script>
+<script src="js/quest.js"></script>
 <script src="js/lab.js"></script>
 <script src="js/admin.js"></script>
 <script src="js/app.js"></script>
