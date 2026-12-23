@@ -17,6 +17,7 @@
   var STATES = ['ok', 'busy', 'stop'], SHORT = { ok: '가능', busy: '대기', stop: '중단' };
   var PLAN_ORDER = ['B', 'A', 'D', 'C'];   // 칠판을 위에 두고 본 책상 순서
   var PRESET = [{ n: 10, label: '여유' }, { n: 25, label: '보통' }, { n: 45, label: '혼잡' }];
+  var PEOPLE = [{ v: 'all', label: '모두 보이기' }, { v: 'staff', label: '방문자 숨기기' }, { v: 'none', label: '모두 숨기기' }];
   var IDLE = [{ s: 60, label: '1분' }, { s: 120, label: '2분' }, { s: 300, label: '5분' }, { s: 0, label: '안 함' }];
 
   function create(ctx) {
@@ -74,7 +75,9 @@
         '<section><h3>붐비는 정도 <span class="lv ' + ctx.congestion().level + '">' + ctx.congestion().label + '</span></h3><div class="preset">' + PRESET.map(function (p) {
           return '<button type="button" class="btn" data-vis="' + p.n + '" aria-pressed="' + (ctx.levelOf(s.visitors) === ctx.levelOf(p.n)) + '">' + p.label + '</button>'; }).join('') + '</div>' +
         '<div class="visitors"><input type="range" id="visRange" min="0" max="' + ctx.maxVisitors + '" step="1" value="' + s.visitors + '" aria-label="방문 인원수 조절"><input class="num" type="number" id="visNum" min="0" max="' + ctx.maxVisitors + '" value="' + s.visitors + '" aria-label="방문 인원수"><span>명</span></div>' +
-        '<p class="help">지도에 걸어 다니는 사람 수예요. ' + DATA.congestion.quietBelow + '명 미만은 여유, ' + DATA.congestion.busyFrom + '명 이상은 혼잡으로 보고 추천 동선을 바꿔요.</p></section>' +
+        '<p class="help">지도에 걸어 다니는 사람 수예요. ' + DATA.congestion.quietBelow + '명 미만은 여유, ' + DATA.congestion.busyFrom + '명 이상은 혼잡으로 보고 추천 동선을 바꿔요.</p>' +
+        '<h4>사람 모형</h4><div class="preset" role="group" aria-label="사람 모형 보이기">' + PEOPLE.map(function (p) { return '<button type="button" class="btn" data-people="' + p.v + '" aria-pressed="' + ((s.people || 'all') === p.v) + '">' + p.label + '</button>'; }).join('') + '</div>' +
+        '<p class="help">지도를 깔끔하게 보거나 화면이 느릴 때 숨겨요. 숨겨도 붐비는 정도와 추천 동선은 그대로예요.</p></section>' +
         '<section><h3>공지</h3><div class="inline"><input type="text" id="noticeText" maxlength="60" value="' + esc(s.notice) + '" placeholder="예: 2부는 10분 뒤에 시작해요" aria-label="공지 내용">' + btn('notice-on', s.notice ? '고치기' : '띄우기', 'primary') + (s.notice ? btn('notice-off', '내리기') : '') + '</div>' +
         '<p class="help">첫 화면과 챗봇 위에 한 줄로 나와요.</p></section>';
     }
@@ -91,7 +94,7 @@
       return '<p class="lead' + (pick ? ' on' : '') + '" role="status">' + (pick ? '<b>' + esc(picked) + '</b> 팀을 골랐어요. 바꿀 자리를 누르세요. ' + btn('unpick', '취소', 'small') : '두 자리를 차례로 누르면 팀이 서로 바뀌어요.') + '</p>' +
         '<div class="plans">' + [1, 2].map(function (p) {
           return '<section class="plan"><h3>' + DATA.parts[p - 1].label + ' <span>' + DATA.parts[p - 1].time + '</span>' + (p === live ? '<em>지금</em>' : '') + '</h3><div class="board">칠판</div><div class="slots">' + PLAN_ORDER.map(function (k) { return slotCard('part' + p, k); }).join('') + '</div></section>'; }).join('') + '</div>' +
-        '<section class="plan"><h3>뒷벽 전시 <span>교실에서 볼 때 왼쪽부터</span></h3><div class="slots four">' + ['1', '2', '3', '4'].map(function (k) { return slotCard('exhibit', k); }).join('') + '</div></section>' +
+        '<section class="plan"><h3>' + DATA.showPlace + ' 전시 <span>교실에서 볼 때 왼쪽부터</span></h3><div class="slots four">' + ['1', '2', '3', '4'].map(function (k) { return slotCard('exhibit', k); }).join('') + '</div></section>' +
         '<label class="check"><input type="checkbox" id="confirmChk"' + (A.confirmed ? ' checked' : '') + '>자리 확정 <small>화면과 챗봇 답에서 "임시 배정" 표시를 없애요</small></label>' +
         '<div class="editor-actions">' + btn('reset-assign', '처음 배정으로') + '</div>';
     }
@@ -306,6 +309,7 @@
         change(nameOf(p[0]) + ': ' + ctx.statusLabel[p[1]], function () { var s = S(); if (p[1] === 'ok') { delete s.status[p[0]]; delete s.statusAt[p[0]]; } else { s.status[p[0]] = p[1]; s.statusAt[p[0]] = Date.now(); } });
         return;
       }
+      if ((b = t.closest('[data-people]'))) { change('사람 모형: ' + b.textContent, function () { S().people = b.dataset.people; }); return; }
       if ((b = t.closest('[data-vis]'))) { change('방문 인원을 ' + b.dataset.vis + '명으로 바꿨어요.', function () { S().visitors = Number(b.dataset.vis); }); return; }
       if ((b = t.closest('[data-idle]'))) { change(Number(b.dataset.idle) ? '가만히 두면 ' + b.textContent + ' 뒤에 첫 화면으로 돌아가요.' : '저절로 첫 화면으로 돌아가지 않아요.', function () { S().idle = Number(b.dataset.idle); }); return; }
       if ((b = t.closest('[data-slot]'))) { var sl = b.dataset.slot.split('.'); pressSlot(sl[0], sl[1]); return; }

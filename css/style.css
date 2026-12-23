@@ -202,12 +202,30 @@ button { cursor: pointer; }
 .walk-near { position: absolute; left: 50%; bottom: 5.2rem; transform: translateX(-50%); display: flex; align-items: center; gap: 0.5rem; border: 0; border-radius: 99px; background: var(--ink); color: #fff; padding: 0.6rem 1.2rem 0.6rem 0.75rem; font-size: 1rem; font-weight: 700; white-space: nowrap; box-shadow: var(--shadow); }
 .aim { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px rgba(31, 42, 68, 0.55); }
 .stick { display: none; position: absolute; left: 1rem; bottom: 4.6rem; width: 7rem; height: 7rem; border-radius: 50%; background: rgba(255, 255, 255, 0.55); border: 2px solid rgba(31, 42, 68, 0.25); touch-action: none; } .stick i { position: absolute; left: 50%; top: 50%; width: 3rem; height: 3rem; margin: -1.5rem 0 0 -1.5rem; border-radius: 50%; background: var(--ink); opacity: 0.85; }
+/* 앉기 단추: 설명 보기 단추와 겹치지 않게, 둘 다 나올 때는 설명 단추를 위로 올린다 */
+.walk-sit { background: #2F6F4F; }
+.walk-near.lifted { bottom: 8.6rem; }
 @media (pointer: coarse) { .stick, .walk-bar .touch { display: block; } .walk-bar .keys, .walk-near kbd { display: none; } .walk-near { padding: 0.6rem 1.2rem; } }
 
 /* ---------- 챗봇 영역 ---------- */
 .chat { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -8px 0 30px rgba(31, 42, 68, 0.06); z-index: 3; }
 .chat-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.9rem 1rem 0.8rem; border-bottom: 1px solid var(--line); }
 .chat-head h2 { font-family: var(--display); font-weight: 400; font-size: 1.35rem; line-height: 1.2; }
+.chat-tools { display: flex; align-items: center; gap: 0.4rem; flex: none; } .chat-tools .icon { width: 2.1rem; height: 2.1rem; padding: 0; display: grid; place-items: center; }
+/* 챗봇 창 접기: 접으면 지도가 화면 전체를 쓰고, 오른쪽 가장자리에 다시 여는 손잡이가 남는다 */
+/* 창의 너비는 그대로 둔 채 칸만 좁혀서, 창이 화면 오른쪽 밖으로 미끄러져 나가고 지도가 그만큼 넓어진다 */
+.app { overflow: hidden; overflow: clip; transition: grid-template-columns 0.36s cubic-bezier(0.32, 0.72, 0.24, 1); }
+.chat { min-width: clamp(350px, 29vw, 500px); }
+.app.chat-closed:not(.admin-open) { grid-template-columns: minmax(0, 1fr) 0px; }
+.app.chat-closed:not(.admin-open) .chat { visibility: hidden; transition: visibility 0s linear 0.36s; }      /* 다 나간 뒤에 감춘다 (키보드로도 닿지 않게) */
+.chat-tab { position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 0.45rem; border: 0; border-radius: 14px 0 0 14px; background: var(--ink); color: #fff; padding: 0.9rem 0.5rem; font: inherit; font-weight: 700; font-size: 0.9rem; cursor: pointer; box-shadow: -4px 4px 18px rgba(31, 42, 68, 0.22); }
+.chat-tab { animation: chat-tab-in 0.3s 0.22s both; }
+@keyframes chat-tab-in { from { opacity: 0; transform: translate(100%, -50%); } to { opacity: 1; transform: translate(0, -50%); } }
+@media (prefers-reduced-motion: reduce) { .app { transition: none; } .chat-tab { animation: none; } }
+.chat-tab span { writing-mode: vertical-rl; letter-spacing: 0.08em; } .chat-tab:hover { padding-right: 0.75rem; } .chat-tab:focus-visible { outline: 3px solid var(--focus, #F2811D); outline-offset: 2px; }
+.chat-tab.has-new::after { content: ""; position: absolute; left: -0.25rem; top: -0.25rem; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: #F2811D; border: 2px solid #fff; }
+.app.admin-open .chat-tab { display: none; }
+#fullBtn .out { display: none; } #fullBtn[aria-pressed="true"] .in { display: none; } #fullBtn[aria-pressed="true"] .out { display: inline; }
 .chat-head p { font-size: 0.82rem; color: var(--ink-3); }
 
 .messages { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 1rem 1rem 0.5rem; display: flex; flex-direction: column; gap: 0.7rem; scroll-behavior: smooth; }
@@ -462,6 +480,8 @@ button { cursor: pointer; }
   body { overflow: auto; }
   .app { grid-template-columns: 1fr; grid-template-rows: 58vh minmax(42vh, auto); height: auto; min-height: 100%; }
   .chat { border-left: 0; border-top: 1px solid var(--line); min-height: 42vh; }
+  .app { transition: none; } .chat { min-width: 0; }
+  .app.chat-closed:not(.admin-open) { grid-template-columns: 1fr; grid-template-rows: 100vh; grid-template-rows: 100dvh; } .app.chat-closed:not(.admin-open) .chat { display: none; }
   /* 위쪽은 두 줄: 첫 줄에 제목, 둘째 줄에 단추 */
   .brand { left: 0.5rem; top: 0.45rem; padding: 0.15rem 0.8rem 0.15rem 0.25rem; gap: 0.45rem; }
   .brand h1 { font-size: 1.15rem; } .brand img { width: 2.1rem; height: 2.1rem; }

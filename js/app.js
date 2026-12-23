@@ -37,9 +37,9 @@
   /*
    * settings: 관리자가 바꾸는 값
    *   livePart 지금 실제로 운영하는 부 (방문자가 화면에서 고른 부 state.part 와 다를 수 있다)
-   *   status / statusAt 부스 상태와 표시한 시각 · notice 공지 한 줄 · texts 고친 팀 설명 · idle 첫 화면으로 돌아가는 시간(초)
+   *   status / statusAt 부스 상태와 표시한 시각 · notice 공지 한 줄 · texts 고친 팀 설명 · idle 첫 화면으로 돌아가는 시간(초) · people 사람 모형 보이기(all/staff/none)
    */
-  function freshSettings() { return { visitors: DATA.settings.visitors, livePart: 1, status: {}, statusAt: {}, notice: '', texts: {}, idle: IDLE_RESET_SEC, passHash: DATA.settings.adminPasswordHash }; }
+  function freshSettings() { return { visitors: DATA.settings.visitors, livePart: 1, status: {}, statusAt: {}, notice: '', texts: {}, idle: IDLE_RESET_SEC, people: 'all', passHash: DATA.settings.adminPasswordHash }; }
   var settings = freshSettings();
   // 팀 설명의 원래 글 (고친 글을 지우면 여기로 돌아간다)
   var TEXT_KEYS = ['topic', 'desc', 'how'], ORIGINAL = {};
@@ -95,6 +95,7 @@
     if (obj.livePart === 1 || obj.livePart === 2) settings.livePart = obj.livePart;
     if (typeof obj.notice === 'string') settings.notice = obj.notice.slice(0, 60);
     if (typeof obj.idle === 'number' && obj.idle >= 0) settings.idle = obj.idle;
+    if (/^(all|staff|none)$/.test(obj.people)) settings.people = obj.people;
     if (obj.texts && typeof obj.texts === 'object') {
       settings.texts = {};
       DATA.teams.forEach(function (t) {
@@ -108,7 +109,7 @@
     return problem;
   }
   function settingsBundle() {
-    return { layout: DATA.layoutId, assignment: DATA.assignment, livePart: settings.livePart, visitors: settings.visitors, status: settings.status, statusAt: settings.statusAt, notice: settings.notice, texts: settings.texts, idle: settings.idle, passHash: settings.passHash };
+    return { layout: DATA.layoutId, assignment: DATA.assignment, livePart: settings.livePart, visitors: settings.visitors, status: settings.status, statusAt: settings.statusAt, notice: settings.notice, texts: settings.texts, idle: settings.idle, people: settings.people, passHash: settings.passHash };
   }
   function saveSettings() { return STORE.set(KEY.settings, settingsBundle()); }
   applySaved(DATA.saved || {});
@@ -142,13 +143,14 @@
    *   teams 꼭 넣을 팀 / fields 꼭 넣을 진로 분야 / tag 주제 / photo, wall, career 넣기 / size 들르는 곳 수 / minutes 남은 시간 / kind
    *
    * 걷는 길 (한 방향으로 한 바퀴):
-   *   입구 → 앞 복도 → 왼쪽 줄과 가운데 줄 사이 통로로 내려가며 체험 팀
+   *   입구 → 칠판 전시를 오른쪽에서 왼쪽으로 → 체험 ㅁ자를 칠판 쪽, 창가 쪽, 뒷벽 쪽, 복도 쪽 차례로 한 바퀴
    *        → 오른쪽 통로의 진로 전시를 앞에서 뒤로 → 뒤쪽 가운데 도장 확인
-   *        → (고른 경우) 포토부스 → 뒷벽 전시를 왼쪽에서 오른쪽으로 → 오른쪽 뒷문
-   *   오른쪽 통로는 넓어서(약 2.4m) 올라가는 줄(WAY.up)과 내려오는 줄(WAY.right)을 나눠 쓴다.
+   *        → (고른 경우) 포토부스 → 오른쪽 뒷문
+   *   오른쪽 통로는 넓어서(약 3m) 올라가는 줄(WAY.up)과 내려오는 줄(WAY.right)을 나눠 쓴다.
    */
   var ROUTE_SIZE = { fast: 4, basic: 6, full: 9, stamp: 9 }, MIN_STOPS = 4, MAX_STOPS = 9;
   var PCS = ['pc1', 'pc2', 'pc3', 'pc4'];   // 오른쪽 통로를 내려가며 만나는 순서
+  var LOOP = ['A', 'B', 'D', 'C'];          // 체험 ㅁ자를 한 방향으로 도는 순서 (칠판 쪽 → 창가 쪽 → 뒷벽 쪽 → 복도 쪽)
   // 받침이 있으면 을, 없으면 를
   function eul(word) { var c = word.charCodeAt(word.length - 1); return word + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '을' : '를'); }
   function routePlan(kind, variant, want) {
@@ -180,7 +182,7 @@
     var stopped = [];
     function open(zid) { if (zoneStatus(zid) !== 'stop') return true; stopped.push(zid); return false; }
     var expZones = BLOCKS.filter(function (id) { return bot.teamAt(id, state.part) && open(id); });
-    function inOrder(a, b) { return BLOCKS.indexOf(a) - BLOCKS.indexOf(b); }
+    function inOrder(a, b) { return LOOP.indexOf(a) - LOOP.indexOf(b); }
     // 차례를 돌린 뒤, 대기가 있는 곳을 뒤로 보낸다
     function rotate(list, n) { if (!list.length) return []; n = n % list.length; return list.slice(n).concat(list.slice(0, n)); }
     function freeFirst(list) { return list.filter(function (z) { return zoneStatus(z) !== 'busy'; }).concat(list.filter(function (z) { return zoneStatus(z) === 'busy'; })); }
@@ -224,21 +226,19 @@
     // 걷는 순서 정하기
     var exp = picks.filter(function (p) { return BLOCKS.indexOf(p) !== -1; }).sort(inOrder);
     var car = PCS.filter(has);                                             // 앞에서 뒤로
-    var back = ['ex1', 'ex2', 'ex3', 'ex4'].filter(has);                   // 뒷벽을 왼쪽에서 오른쪽으로
+    var show = ['ex4', 'ex3', 'ex2', 'ex1'].filter(has);                   // 칠판을 입구에 가까운 오른쪽부터
     var photo = !!want.photo && zoneStatus('photo') !== 'stop';
-    if (photo) back.unshift('photo');
     var stops = [{ id: 'info' }];
-    exp.forEach(function (id) { stops.push({ id: id, ax: WAY.left }); });
+    show.forEach(function (id) { stops.push({ id: id }); });              // 전시는 입구 바로 옆 칠판에 있어서 먼저 본다
+    exp.forEach(function (id) { stops.push({ id: id }); });
     if (car.length && exp.length) {
-      // 진로 전시로 건너가는 복도: 앞쪽 체험만 들렀으면 가운데 복도, 아니면 뒤쪽 복도
-      var frontOnly = exp.every(function (id) { return id === 'A' || id === 'B'; });
-      var cross = frontOnly ? WAY.mid : WAY.back, topZ = map ? map.spotOf(car[0]).z : 0;
-      stops.push({ x: WAY.left, z: cross });
-      if (topZ < cross) stops.push({ x: WAY.up, z: cross }, { x: WAY.up, z: topZ }, { x: WAY.right, z: topZ, direct: true });
+      // 진로 전시로 건너가기: 넓은 통로의 올라가는 줄로 가서, 처음 들를 PC 앞에서 건너간다
+      var topZ = map ? Math.min(map.spotOf(car[0]).z, WAY.back) : 0;       // 마지막 줄(PC 4) 옆은 도장 확인 책상이 막고 있어서, 그 앞에서 건너간다
+      stops.push({ x: WAY.up, z: topZ }, { x: WAY.right, z: topZ, direct: true });
     }
     car.forEach(function (id) { stops.push({ id: id }); });
     stops.push({ id: 'check' });
-    back.forEach(function (id) { stops.push({ id: id }); });              // 도장을 확인받은 뒤에 포토부스와 전시
+    if (photo) stops.push({ id: 'photo' });                                // 티켓은 도장을 확인받은 뒤에 받는다
 
     var m = DATA.congestion.minutes, minutes = m.inOut, steps = [], short = [];
     stops.forEach(function (st) {
@@ -260,8 +260,8 @@
     var reason;
     if (want.minutes) reason = (minutes > want.minutes ? '시간이 짧아서 가장 빠른 길로 짰어요.' : want.minutes + '분 안에 돌 수 있게 짰어요.') + (applied.length ? ' ' + eul(applied.join(', ')) + ' 넣었어요.' : '');
     else if (custom) reason = applied.length ? eul(applied.join(', ')) + ' 넣어서 짰어요.' : (base === 'fast' ? '빨리 돌 수 있게 짧게 짰어요.' : base === 'stamp' ? '도장 5개를 모두 모을 수 있게 짰어요.' : '요청에 맞춰 짰어요.');
-    else if (base === 'full') reason = '사람이 적어서 체험, 진로 전시, 뒷벽 전시를 골고루 즐길 수 있어요.';
-    else if (base === 'basic') reason = '체험 2팀과 진로 전시, 뒷벽 전시를 하나씩 들러요.';
+    else if (base === 'full') reason = '사람이 적어서 ' + DATA.showPlace + ' 전시, 체험, 진로 전시를 골고루 즐길 수 있어요.';
+    else if (base === 'basic') reason = '체험 2팀과 진로 전시, ' + DATA.showPlace + ' 전시를 하나씩 들러요.';
     else if (base === 'stamp') reason = '체험 4팀과 진로 전시 3분야를 돌아 도장 5개를 모두 모아요.';
     else reason = '붐빌 때는 체험 팀과 진로 전시를 하나씩만 들르고 나가요.';
     return { kind: custom ? 'custom' : base, base: base, custom: custom, variant: v, title: custom ? '맞춤 동선' : ROUTE_NAME[base],
@@ -314,7 +314,8 @@
     var mode = level === 'busy' ? { visits: [2, 3], wait: [3, 7], spread: true }
       : level === 'quiet' ? { visits: [4, 6], wait: [8, 18], spread: false }
       : { visits: [2, 4], wait: [5, 14], spread: false };
-    map.setCrowd(settings.visitors, weights, mode);
+    // 사람 모형 숨기기 (관리자 → 운영 → 붐비는 정도): 'staff' 는 걸어 다니는 방문자만, 'none' 은 자리의 부원까지 숨긴다
+    map.setCrowd(settings.people && settings.people !== 'all' ? 0 : settings.visitors, weights, mode); map.showStaff(settings.people !== 'none');
     map.setStatus(marks);
     var flag = $('crowdFlag');
     flag.className = 'crowd-flag ' + level;
@@ -347,6 +348,7 @@
   }
   // meta 가 있으면(실제 질문에 대한 답이면) 답 아래에 피드백 버튼을 붙인다
   function addBot(html, chips, meta) {
+    if ($('app').classList.contains('chat-closed')) $('chatTab').classList.add('has-new');
     var el = document.createElement('div');
     el.className = 'msg bot';
     el.innerHTML = '<div class="avatar" aria-hidden="true"></div><div class="bubble">' + html + '</div>';
@@ -536,7 +538,7 @@
     if (!z) { hideDetail(); return; }
     state.detailId = id;
     var color = map.colorOf(id), html = '', A = DATA.assignment;
-    var seats = z.seats ? z.seats.join(' · ') + '번' : z.name + ' (뒷벽)';
+    var seats = z.seats ? z.seats.join(' · ') + '번' : z.name + ' (' + DATA.showPlace + ')';
     if (z.kind === 'exp' || z.kind === 'wall') {
       var team = teamOfZone(id);
       if (!team) { hideDetail(); return; }
@@ -594,8 +596,16 @@
       '<div class="route-cards">' + cards + '</div>' +
       '<p class="why"><span>' + esc(plan.reason) + (plan.notes.length ? ' ' + esc(plan.notes.join(' ')) : '') + '</span></p>' +
       '<ol class="route-steps">' + plan.short.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ol>';
-    bar.hidden = false;
+    bar.hidden = false; frameRoute();
   }
+  // 동선 안내 창은 넓은 화면에서는 위, 휴대폰에서는 아래에 뜬다. 남는 자리에 교실이 다 보이도록 지도를 맞춘다
+  function frameRoute() {
+    var bar = $('routeBar'), H = $('stage').clientHeight, up = document.querySelector('.topbar'), dock = document.querySelector('.dock');
+    if (bar.hidden || !H) return;
+    if (bar.offsetTop > H * 0.4) map.frameRoute(up.offsetTop + up.offsetHeight, H - bar.offsetTop);
+    else map.frameRoute(bar.offsetTop + bar.offsetHeight, H - dock.offsetTop);
+  }
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(frameRoute).observe($('stage'));
   $('routeBar').addEventListener('click', function (e) {
     var b = e.target.closest('[data-route]');
     if (!b) return;
@@ -621,6 +631,7 @@
   // ---------- 1인칭으로 걷기 (움직임은 map3d.js) ----------
   $('walkExit').addEventListener('click', function () { map.walk(false); hideDetail(); });
   $('walkNear').addEventListener('click', function () { map.inspect(); });
+  $('walkSit').addEventListener('click', function () { map.sit(); });
   // 터치 화면용 조이스틱
   (function () {
     var el = $('stick'), knob = el.firstElementChild, id = null;
@@ -655,12 +666,12 @@
   // ---------- 부스 투어 ----------
   function tourSteps() {
     var steps = [{ ids: ['info'], text: '입구 안내 · 여기서 도장판을 받아요' }];
-    BLOCKS.forEach(function (id) {
+    steps.push({ ids: ['ex1', 'ex2', 'ex3', 'ex4'], text: DATA.showPlace + ' 전시 · 전시형 4팀' });
+    LOOP.forEach(function (id) {
       var t = bot.teamAt(id, state.part);
       if (t) steps.push({ ids: [id], text: t.name + ' · ' + t.topic });
     });
     steps.push({ ids: ['pc1', 'pc2', 'pc3', 'pc4'], text: '진로 전시 · 4가지 중 3가지 이상 체험하면 도장' });
-    steps.push({ ids: ['ex1', 'ex2', 'ex3', 'ex4'], text: '뒷벽 전시 · 전시형 4팀' });
     steps.push({ ids: ['check'], text: '출구 확인 · 도장을 확인받고 보상을 골라요' });
     steps.push({ ids: ['photo'], text: '포토부스 · 티켓이 있으면 네 컷 사진' });
     return steps;
@@ -696,7 +707,7 @@
     var A = DATA.assignment;
     return '<div class="team-grid">' + DATA.teams.filter(function (t) { return t.type === type; }).map(function (t) {
       var pl = bot.placeOf(t), where = '';
-      if (pl) where = (type === 'exp' ? DATA.parts[pl.part - 1].label + ' · ' : '계속 운영 · ') + (pl.zone.seats ? pl.zone.seats.join('·') + '번 자리' : '뒷벽 ' + pl.zone.name) + (A.confirmed ? '' : ' (임시)');
+      if (pl) where = (type === 'exp' ? DATA.parts[pl.part - 1].label + ' · ' : '계속 운영 · ') + (pl.zone.seats ? pl.zone.seats.join('·') + '번 자리' : DATA.showPlace + ' ' + pl.zone.name) + (A.confirmed ? '' : ' (임시)');
       return '<button type="button" class="team-card" data-team="' + t.id + '" style="--accent:' + window.CODEON_MAP.COLORS[type === 'exp' ? 'exp' : 'wall'].css + '">' +
         '<span class="name">' + esc(t.name) + '</span><span class="topic">' + esc(t.topic) + '</span><span class="desc">' + esc(t.desc) + '</span><span class="where">' + where + '</span></button>';
     }).join('') + '</div>';
@@ -707,11 +718,11 @@
       return '<h3>' + esc(e.title) + ' · ' + esc(e.club) + ' 부스</h3>' +
         '<dl class="facts"><dt>일시</dt><dd>' + e.dateText + ' ' + e.timeText + '</dd><dt>장소</dt><dd>' + e.place + '</dd><dt>대상</dt><dd>' + e.target + '</dd>' +
         '<dt>운영</dt><dd>1부 ' + DATA.parts[0].time + ' · 2부 ' + DATA.parts[1].time + ' (2교시 쉬는 시간에 체험 팀 교대)</dd></dl>' +
-        '<h3>이렇게 둘러보세요</h3><ol class="flow"><li>입구에서 도장판 받기</li><li>체험형 부스 4곳 체험</li><li>진로 전시 3가지 이상 체험</li><li>뒷벽 전시 구경</li><li>출구에서 보상 고르기</li></ol>' +
-        '<h3>' + esc(e.club) + ' 동아리</h3><p>' + esc(e.club) + '(' + esc(e.clubEn) + ')은 코딩 동아리예요. 부원 ' + e.members + '명이 팀을 나눠 직접 만든 프로젝트 12개를 이번 발표회에 가지고 나왔어요. 체험형 8팀은 직접 해 볼 수 있고, 전시형 4팀은 뒷벽에서 볼 수 있어요.</p>';
+        '<h3>이렇게 둘러보세요</h3><ol class="flow"><li>입구에서 도장판 받기</li><li>' + DATA.showPlace + ' 전시 구경</li><li>체험형 부스 4곳 체험</li><li>진로 전시 3가지 이상 체험</li><li>출구에서 보상 고르기</li></ol>' +
+        '<h3>' + esc(e.club) + ' 동아리</h3><p>' + esc(e.club) + '(' + esc(e.clubEn) + ')은 코딩 동아리예요. 부원 ' + e.members + '명이 팀을 나눠 직접 만든 프로젝트 12개를 이번 발표회에 가지고 나왔어요. 체험형 8팀은 직접 해 볼 수 있고, 전시형 4팀은 ' + DATA.showPlace + '에서 볼 수 있어요.</p>';
     }
     if (id === 'exp') return '<p>직접 해 볼 수 있는 8팀이에요. 1부와 2부에 4팀씩 운영하고, 체험하면 담당자가 도장을 찍어 줘요. 카드를 누르면 지도에서 자리를 보여 줘요.</p>' + teamCards('exp');
-    if (id === 'exh') return '<p>뒷벽에 계속 전시하는 4팀이에요. 전시형은 도장이 없어요. 카드를 누르면 지도에서 자리를 보여 줘요.</p>' + teamCards('exh');
+    if (id === 'exh') return '<p>' + DATA.showPlace + '에 계속 전시하는 4팀이에요. 전시형은 도장이 없어요. 카드를 누르면 지도에서 자리를 보여 줘요.</p>' + teamCards('exh');
     if (id === 'career') {
       return '<p>컴퓨터와 소프트웨어 분야 진로 4가지를 직접 체험하는 전시예요. 3가지 이상 체험하면 도장판 ⑤번 칸에 도장을 받아요.</p><div class="team-grid">' +
         DATA.career.map(function (c) {
@@ -987,6 +998,26 @@
   function openHowto(auto) { if (map.isWalking() || admin.isOpen()) return; hideDetail(); $('howto').hidden = false; state.howtoAuto = !!auto; }
   function closeHowto() { $('howto').hidden = true; }
   $('howtoOk').addEventListener('click', closeHowto);
+  // 챗봇 창 접기와 펴기 (접힌 동안 새 답이 오면 손잡이에 점을 찍는다)
+  function setChat(open) {
+    $('app').classList.toggle('chat-closed', !open); $('app').scrollLeft = 0; $('chatTab').hidden = open; $('chatTab').classList.remove('has-new');
+    if (open) { var m = $('messages'); if (m) m.scrollTop = m.scrollHeight; }
+  }
+  $('chatFold').addEventListener('click', function () { setChat(false); $('chatTab').focus(); });
+  // 창이 다 들어온 뒤에 입력 칸으로 간다 (들어오는 도중에 가면 브라우저가 화면을 밀어서 모션이 끊긴다)
+  $('chatTab').addEventListener('click', function () { setChat(true); var q = $('q'); if (q && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) setTimeout(function () { if (!$('app').classList.contains('chat-closed')) q.focus({ preventScroll: true }); }, 400); });
+  // 전체화면: 단추를 누르거나 F11. 걷는 중에 Esc 를 누르면 브라우저가 전체화면부터 푼다.
+  var fsRoot = document.documentElement;
+  function fsOn() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function fsSync() { var on = fsOn(), b = $('fullBtn'); b.setAttribute('aria-pressed', String(on)); b.title = on ? '전체화면 끝내기' : '전체화면'; b.setAttribute('aria-label', b.title); }
+  $('fullBtn').addEventListener('click', function () {
+    try {
+      if (fsOn()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else { var r = (fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen).call(fsRoot); if (r && r.catch) r.catch(function () {}); }
+    } catch (e) { /* 전체화면을 막아 둔 브라우저에서는 아무 일도 하지 않는다 */ }
+  });
+  document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
+  if (!(fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen)) $('fullBtn').hidden = true;
   $('helpBtn').addEventListener('click', function () { if ($('howto').hidden) { stopTour(); setRoute(false); openHowto(); } else closeHowto(); });
   function showSplash() {
     splash.classList.remove('gone');
@@ -1000,7 +1031,7 @@
     if (DATA.showControls !== false) setTimeout(function () { if (splash.classList.contains('gone') && !map.isWalking() && detail.hidden && $('routeBar').hidden && !state.tour && messages.querySelectorAll('.msg.user').length === 0) openHowto(true); }, 500);
   }
   function resetAll() {
-    stopTour(); closeSheet(); closeLogin(); closeLab(); closeHowto(); hideDetail(); setRoute(false); map.walk(false);
+    stopTour(); closeSheet(); closeLogin(); closeLab(); closeHowto(); hideDetail(); setRoute(false); map.walk(false); setChat(true);
     $('lightbox').hidden = true;
     logout();   // 자리를 비운 사이에 다른 사람이 관리자 패널을 쓰지 못하게
     setPart(settings.livePart);   // 방문자가 다른 부를 보고 있었어도 지금 운영하는 부로 돌아온다
@@ -1081,6 +1112,8 @@
         if (!id || id !== state.detailId) hideDetail();
       },
       onInspect: function (id) { if (!detail.hidden && state.detailId === id) hideDetail(); else showDetail(id); },
+      // 빈 의자 가까이 가면 앉기 단추가 나온다
+      onSeat: function (s) { var b = $('walkSit'); b.hidden = !s; b.querySelector('span').textContent = s === 'sit' ? '일어서기' : '앉기'; $('walkNear').classList.toggle('lifted', !!s); },
       onUserMove: function () { $('hint').hidden = true; closeHowto(); if (state.tour) stopTour(); }
     });
     if (map.isReal) document.body.classList.add('real');
@@ -1089,7 +1122,7 @@
     applyCrowd();
     greet();
     map.setAutoRotate(true);
-    window.CODEON_APP = { map: map, bot: bot, send: send, state: state, settings: function () { return settings; }, routePlan: routePlan, lab: lab, admin: admin };
+    window.CODEON_APP = { map: map, bot: bot, send: send, setChat: setChat, state: state, settings: function () { return settings; }, routePlan: routePlan, lab: lab, admin: admin };
   }
 
   // 3D 안의 글자(칠판, 좌석 번호)에 글꼴이 적용되도록, 글꼴을 먼저 불러온 뒤 시작한다

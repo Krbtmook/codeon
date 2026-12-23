@@ -75,7 +75,7 @@
       return id ? teamById[id] : null;
     }
     function seatWhere(zone) {
-      if (zone.kind === 'wall') return '뒷벽 ' + zone.name + ' 자리';
+      if (zone.kind === 'wall') return DATA.showPlace + ' ' + zone.name + ' 자리';
       return zone.where + ' (' + zone.seats.join('·') + '번 자리)';
     }
     function badge(team) {
@@ -191,12 +191,12 @@
       },
       list_experience: function () {
         var teams = DATA.teams.filter(function (t) { return t.type === 'exp'; });
-        return { html: '체험형은 8팀이에요. 왼쪽 줄과 가운데 줄 초록색 자리에서 1부, 2부로 4팀씩 운영해요.<ul>' + teams.map(teamLine).join('') + '</ul>',
+        return { html: '체험형은 8팀이에요. 교실 왼쪽 가운데 초록색 자리에 ㅁ자로 모여 있고, 1부, 2부로 4팀씩 운영해요. 바깥쪽 의자에 앉으면 돼요.<ul>' + teams.map(teamLine).join('') + '</ul>',
           chips: ['1부 2부 팀 알려줘', '추천해줘'], actions: [{ type: 'highlight', ids: ['A', 'B', 'C', 'D'] }] };
       },
       list_exhibit: function () {
         var teams = DATA.teams.filter(function (t) { return t.type === 'exh'; });
-        return { html: '전시형은 4팀이고, 뒷벽 파란색 자리에 계속 붙어 있어요. 전시는 도장이 없어요.<ul>' + teams.map(teamLine).join('') + '</ul>',
+        return { html: '전시형은 4팀이고, ' + DATA.showPlace + ' 파란색 자리에 계속 붙어 있어요. 전시는 도장이 없어요.<ul>' + teams.map(teamLine).join('') + '</ul>',
           chips: ['체험 부스 뭐 있어?', '도장 어떻게 받아?'], actions: [{ type: 'focus', ids: zonesOfKind('wall') }] };
       },
       list_all: function () {
@@ -220,7 +220,7 @@
         var t = ctx.team, pl = placeOf(t);
         if (!pl) return { html: esc(t.name) + ' 팀의 시간은 아직 정해지지 않았어요.' };
         if (t.type === 'exh') {
-          return { html: '<b>' + esc(t.name) + '</b> 팀은 전시형이라 1부, 2부 내내 뒷벽에서 볼 수 있어요.' + tempNote,
+          return { html: '<b>' + esc(t.name) + '</b> 팀은 전시형이라 1부, 2부 내내 ' + DATA.showPlace + '에서 볼 수 있어요.' + tempNote,
             actions: [{ type: 'focus', ids: [pl.zone.id] }], chips: [t.name + ' 뭐하는 팀이야?'] };
         }
         var now = getPart();
@@ -279,7 +279,7 @@
         var items = list.filter(function (id) { return !/^(pc|ex)/.test(id); }).map(function (id) { return '<li>' + placeName(zoneById[id]) + '</li>'; });
         var pcs = list.filter(function (id) { return /^pc/.test(id); }), exs = list.filter(function (id) { return /^ex/.test(id); });
         if (pcs.length) items.push('<li>진로 전시: ' + pcs.map(function (id) { var c = careerById[zoneById[id].field]; return '<button class="inline-link" data-field="' + c.id + '">' + esc(c.name) + '</button>'; }).join(', ') + '</li>');
-        if (exs.length) items.push('<li>뒷벽 전시: ' + exs.map(function (id) { return teamLink(teamById[A.exhibit[zoneById[id].wall]]); }).join(', ') + '</li>');
+        if (exs.length) items.push('<li>' + DATA.showPlace + ' 전시: ' + exs.map(function (id) { return teamLink(teamById[A.exhibit[zoneById[id].wall]]); }).join(', ') + '</li>');
         return { html: '칠판을 바라볼 때 <b>' + esc(name) + '</b>에는 이런 곳이 있어요. (' + DATA.parts[getPart() - 1].label + ' 기준)<ul>' + items.join('') + '</ul>' + tempNote, chips: ['전체 지도 보여줘', '추천해줘'], actions: [{ type: 'highlight', ids: list }] };
       },
 
@@ -307,7 +307,7 @@
         return { html: '그건 제가 가진 자료에 없어요. 입구 안내 책상에 있는 부원에게 바로 말해 주세요. 다쳤거나 몸이 안 좋으면 가까운 부원이나 선생님께 먼저 알려 주세요.', chips: ['입구 어디야?'], actions: [{ type: 'focus', ids: ['info'] }] };
       },
       touch_ok: function () {
-        return { html: '초록색 <b>체험형</b> 부스와 노란색 <b>진로 전시</b>는 직접 해 보는 곳이에요. 담당 부원의 안내에 따라 만져 주세요. 파란색 <b>뒷벽 전시</b>는 눈으로 봐 주세요.', chips: ['체험 부스 뭐 있어?', '전시 뭐 있어?'], actions: [{ type: 'highlight', ids: ['A', 'B', 'C', 'D'].concat(zonesOfKind('career')) }] };
+        return { html: '초록색 <b>체험형</b> 부스와 노란색 <b>진로 전시</b>는 직접 해 보는 곳이에요. 담당 부원의 안내에 따라 만져 주세요. 파란색 <b>' + DATA.showPlace + ' 전시</b>는 눈으로 봐 주세요.', chips: ['체험 부스 뭐 있어?', '전시 뭐 있어?'], actions: [{ type: 'highlight', ids: ['A', 'B', 'C', 'D'].concat(zonesOfKind('career')) }] };
       },
       stamp_how: function () {
         return { html: '도장판에는 칸이 <b>' + DATA.stamp.slots + '개</b> 있어요.<ul>' + DATA.stamp.rules.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>',
@@ -452,6 +452,17 @@
     function boothChance(ranked) { return ranked.reduce(function (sum, x) { return sum + (CANON_OR_TEAM.test(x.intent) ? x.p : 0); }, 0); }
     var PRONOUN = /(거기|그팀|그 팀|그거|그 부스|그부스|걔네|그곳|그 전시)/;
 
+    /* 배치에 있는 물건과 앉는 자리를 묻는 말. 학습한 문장에 없던 말이라 규칙으로 챙긴다 (data.js 의 배치를 바꾸면 여기 문장도 함께 본다) */
+    function spotRule(raw) {
+      var q = raw.replace(/\s+/g, ''), where = [{ type: 'focus', ids: ['photo'] }], res = null, seats = (zoneById.photo || {}).seats || [];
+      if (/칠판/.test(q) && /붙|걸려|걸린|전시|포스터|작품/.test(q)) { res = HANDLERS.list_exhibit({ text: raw }); res.intent = 'list_exhibit'; }
+      else if (/머리띠|헤어밴드/.test(q)) res = { html: '촬영용 <b>머리띠</b>는 교실 왼쪽 벽에 붙은 ' + seats[2] + '번 테이블에 있어요. 골라서 쓰고 옆의 촬영 태블릿 앞에서 찍으면 돼요. 포토부스는 출구에서 티켓을 받은 사람만 찍을 수 있어요.', actions: where, chips: ['포토부스 어떻게 해?', '도장 어떻게 받아?'], intent: 'photo' };
+      else if (/프린터|인화기/.test(q)) res = { html: '사진을 뽑는 <b>프린터</b>는 뒷벽 쪽 ' + seats[0] + '번 책상에 있어요. 사진은 나중에 인화해서 나눠 줘요.', actions: where, chips: ['포토부스 어떻게 해?'], intent: 'photo' };
+      else if (/(태블릿|노트북|충전)(보관함|보관소|저장소|충전함)|보관함/.test(q)) res = { html: '칠판 왼쪽 창가에 있는 유리문 보관함 두 대는 <b>태블릿 보관함</b>이에요. 체험하는 곳은 아니니 열지 말아 주세요.', chips: ['체험 부스 뭐 있어?', '전체 지도 보여줘'], intent: 'map_show' };
+      else if (/(어디|의자).{0,3}앉|앉아도/.test(q) && !/앉(아있|았|은)/.test(q) && !NLP.classify(raw, model, lexicon, vocabIndex, {}).analysis.entities.length) res = { html: '<b>체험 부스</b>는 ㅁ자 바깥쪽 의자, <b>진로 전시</b>는 노트북 앞 의자에 앉으면 돼요. 안쪽 의자는 부원 자리예요. 자리가 차 있으면 다른 부스를 먼저 봐도 좋아요.', chips: ['지금 줄 없는 부스 어디야?', '체험 부스 뭐 있어?'], actions: [{ type: 'highlight', ids: ['A', 'B', 'C', 'D'].concat(zonesOfKind('career')) }], intent: 'touch_ok' };
+      return res;
+    }
+
     // ---------- 질문 하나 처리 ----------
     function ask(text) {
       state.turns++;
@@ -469,11 +480,13 @@
           var held = /(급식실|도서[관실]|체육관|강당|운동장)에서\s?(하|해|열|진행)/.test(raw) ? 'event_where' : 'outside';   // "체육관에서 해?"는 행사 장소를 묻는 말
           forced = HANDLERS[held]({ text: raw }); forced.intent = held;
         }
+        var spot = forced ? null : spotRule(raw);
+        if (spot) forced = spot;
         // 아프거나 다쳤다는 말에 농담하지 않도록 규칙으로 챙긴다
         var hurt = /(속이?|몸이?|배가?|머리가?)\s?(너무\s?|좀\s?|갑자기\s?)?(안\s?좋|아파|아프|이상해)|토할\s?것|토할\s?거|어지러|다쳤|피\s?나|쓰러[졌질]|숨이?\s?안/.test(raw) && !/너|넌|챗봇|전원|코드|끄면/.test(raw);
         var desk = !forced && (hurt || /와이파이|wi-?fi/i.test(raw));
         if (desk) { forced = HANDLERS.help_desk({ text: raw }); forced.intent = 'help_desk'; }
-        if (M.kind === 'swear' && (out || desk)) before = '<p class="dim">거친 말은 빼고 들었어요.</p>';   // 급한 말은 욕이 섞여도 답한다
+        if (M.kind === 'swear' && (out || desk || spot)) before = '<p class="dim">거친 말은 빼고 들었어요.</p>';   // 급한 말은 욕이 섞여도 답한다
         else if (M.kind === 'swear') {
           var q = !forced && raw.replace(/[^가-힣a-z0-9]/gi, '').length >= 2 ? NLP.classify(raw, model, lexicon, vocabIndex, {}) : null;
           if (q && CANON_OR_TEAM.test(q.ranked[0].intent) && (q.ranked[0].p >= 0.55 || q.analysis.entities.length)) before = '<p class="dim">거친 말은 빼고 들었어요.</p>';

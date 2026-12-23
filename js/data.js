@@ -32,9 +32,12 @@
   ];
 
   /*
-   * 배치도 (2-7 교실). github.com/downloades/codeon-3d v0.5.3 의 배치에서 체험 책상 8개를 뺐다 (2026-12-22).
-   * 뺀 책상: 앞쪽 팀의 뒷줄 4개, 뒤쪽 팀의 앞줄 4개. 체험 팀마다 책상 2개를 쓴다.
-   * 번호는 구역끼리 이어지게 1~21번으로 다시 매겼다: 1~2 입구 안내, 3~10 체험, 11~18 진로, 19~20 출구 확인, 21 포토부스.
+   * 배치도 (2-7 교실). 바탕은 github.com/downloades/codeon-3d (3d.cdoeroom.cloud, 2026-12-23 11:49 판)이고,
+   * 그 평면도에 손으로 표시해 준 배치 사진(12월 23일 오후)을 반영했다:
+   *   체험형 4팀은 교실 왼쪽 가운데에 ㅁ자로 모은다 (한 변에 한 팀, 방문자 의자는 바깥에 2개, 부원 의자는 안쪽에 1개)
+   *   전시형 4장은 칠판에 붙인다 / 교탁과 태블릿 보관함 2개는 칠판 왼쪽 구역으로
+   *   포토부스는 프린터·노트북 책상을 뒷벽 쪽으로, 머리띠 책상을 왼쪽 벽으로
+   * 번호는 구역끼리 이어지게 1~23번으로 매겼다: 1~2 입구 안내, 3~10 체험, 11~18 진로, 19~20 출구 확인, 21~23 포토부스(21 프린터, 22 노트북, 23 머리띠).
    * 좌표: x = 왼쪽(-) ~ 오른쪽(+), z = 칠판 쪽(-) ~ 뒷벽 쪽(+), 단위 m. 교실 치수는 실측이 아닌 어림값이다.
    * 문은 둘 다 오른쪽 벽에 있다: 입구가 앞, 출구가 뒤.
    * layoutId: 배치를 크게 바꾸면 이 이름도 바꾼다. 브라우저에 저장된 옛 자리 배정이 새 배치에 섞이는 것을 막는다.
@@ -42,32 +45,46 @@
   var layoutId = '2-7';
   // 화면 분위기: 'christmas' 크리스마스(전구, 창밖 눈, 산타 모자) / 'basic' 장식 없음
   var theme = 'christmas';
-  // 교실 모습: 'real' 실사풍 / 'simple' 기본 지도. 위의 desks 를 고치면 실사풍 그림자와 맞지 않으므로 자동으로 기본 지도가 나온다.
+  // 교실 모습: 'real' 실사풍 / 'simple' 기본 지도. 아래의 room, desks, props 를 고치면 실사풍 그림자와 맞지 않으므로 자동으로 기본 지도가 나온다.
   var look = 'real';
   // 시작할 때 조작 안내 카드를 보여 줄지 (false 로 바꾸면 ? 단추를 눌렀을 때만 나온다)
   var showControls = true;
-  var room = { w: 11.6, d: 11.8, h: 3.1 };
-  // [책상 번호, x, z, 의자가 있는 쪽(front 칠판 쪽 / back 뒷벽 쪽 / left 왼쪽 / none 없음), 노트북]
+  var room = { w: 11.6, d: 10.8, h: 3.1 };
+  // 체험 ㅁ자: 가운데가 (-2.43, -0.30), 안쪽 빈 곳은 한 변 1.96m. 책상 가운데는 거기서 1.265m 바깥이다.
+  // [책상 번호, x, z, 의자가 있는 쪽(front 칠판 쪽 / back 뒷벽 쪽 / left 왼쪽 / right 오른쪽 / none 없음), 노트북, 세로로 돌려 놓았는지]
   var desks = [
-    [1, 4.33, -3.55, 'none', 0],  [2, 3.35, -3.55, 'none', 0],
-    [3, -0.14, -2.05, 'front', 1], [4, -1.12, -2.05, 'front', 1],
-    [5, -3.52, -2.05, 'front', 1], [6, -4.50, -2.05, 'front', 1],
-    [7, -0.14, 1.70, 'back', 1],  [8, -1.12, 1.70, 'back', 1],
-    [9, -3.52, 1.70, 'back', 1],  [10, -4.50, 1.70, 'back', 1],
-    // 뺀 체험 책상 8개. 다시 놓으려면 아래 두 줄의 // 를 지우고, zones 의 체험 A~D seats 에 번호를 넣는다
-    // [22, -0.14, -1.45, 'back', 1], [23, -1.12, -1.45, 'back', 1], [24, -3.52, -1.45, 'back', 1], [25, -4.50, -1.45, 'back', 1],
-    // [26, -0.14, 1.10, 'front', 1], [27, -1.12, 1.10, 'front', 1], [28, -3.52, 1.10, 'front', 1], [29, -4.50, 1.10, 'front', 1],
-    [11, 4.93, -1.72, 'left', 1], [12, 3.55, -1.72, 'left', 1],
-    [13, 4.93, 0.00, 'left', 1],  [14, 3.55, 0.00, 'left', 1],
-    [15, 4.93, 1.72, 'left', 1],  [16, 3.55, 1.72, 'left', 1],
-    [17, 4.93, 3.44, 'left', 1],  [18, 3.55, 3.44, 'left', 1],
-    [19, 1.06, 4.12, 'none', 0],  [20, 0.08, 4.12, 'none', 0],
-    [21, -2.65, 4.00, 'none', 0]
-  ].map(function (d) { return { n: d[0], x: d[1], z: d[2], chair: d[3], laptop: !!d[4] }; });
+    [1, 4.33, -3.249, 'none', 0],  [2, 3.35, -3.249, 'none', 0],
+    [3, -1.95, -1.565, 'front', 1], [4, -2.91, -1.565, 'front', 1],     // 체험 A: ㅁ자의 칠판 쪽 변
+    [5, -3.695, -0.78, 'left', 1],  [6, -3.695, 0.18, 'left', 1],        // 체험 B: 창가 쪽 변
+    [7, -1.165, -0.78, 'right', 1], [8, -1.165, 0.18, 'right', 1],       // 체험 C: 복도 쪽 변
+    [9, -1.95, 0.965, 'back', 1],   [10, -2.91, 0.965, 'back', 1],       // 체험 D: 뒷벽 쪽 변
+    [11, 4.93, -1.574, 'left', 1], [12, 3.55, -1.574, 'left', 1],
+    [13, 4.93, 0.00, 'left', 1],   [14, 3.55, 0.00, 'left', 1],
+    [15, 4.93, 1.574, 'left', 1],  [16, 3.55, 1.574, 'left', 1],
+    [17, 4.93, 3.148, 'left', 1],  [18, 3.55, 3.148, 'left', 1],
+    [19, 1.41, 3.421, 'none', 0],  [20, 0.43, 3.421, 'none', 0],
+    [21, -2.50, 4.838, 'none', 0], [22, -1.52, 4.838, 'none', 0],        // 포토부스: 프린터, 노트북
+    [23, -5.50, 3.52, 'none', 0, 1]                                      // 포토부스: 머리띠 테이블 (왼쪽 벽에 붙여 세로로)
+  ].map(function (d) { return { n: d[0], x: d[1], z: d[2], chair: d[3], laptop: !!d[4], turn: !!d[5] || d[3] === 'left' || d[3] === 'right' }; });
+
+  /*
+   * 책상 말고 교실에 놓인 것들. 사람 모형과 1인칭 걷기가 이 자리를 피해 다닌다 (w 가로(x), d 세로(z), h 높이, 단위 m).
+   * face: 앞면이 보는 쪽 (없으면 벽을 등지고 교실 안쪽). 자리를 옮기면 실사풍 그림자와 맞지 않으므로 자동으로 기본 지도가 나온다.
+   */
+  var props = [
+    { id: 'teacher',  name: '교탁',             x: -3.05, z: -3.95,  w: 1.44, d: 0.57, h: 0.85 },
+    { id: 'tv',       name: '75인치 TV',        x: -4.78, z: -4.768, w: 1.68, d: 0.07, h: 0.96, y: 2.26, angle: 35, hang: true },
+    { id: 'charge1',  name: '태블릿 보관함 1',   x: -5.36, z: -4.72,  w: 0.60, d: 0.82, h: 1.62, face: 'right' },
+    { id: 'charge2',  name: '태블릿 보관함 2',   x: -5.36, z: -3.45,  w: 0.60, d: 0.82, h: 1.62, face: 'right' },
+    { id: 'tablet',   name: '촬영 태블릿',       x: -4.00, z: 2.334,  w: 0.42, d: 0.42, h: 1.52 },
+    { id: 'cleaning', name: '청소도구함',        x: -5.13, z: 5.10,   w: 1.13, d: 0.49, h: 1.82 },
+    { id: 'recycle',  name: '4단 분리수거함',     x: -4.17, z: 5.15,   w: 0.66, d: 0.39, h: 1.13 },
+    { id: 'trash',    name: '일반 휴지통',       x: -3.52, z: 5.15,   w: 0.36, d: 0.36, h: 0.78 }
+  ];
 
   /*
    * 좌석 구역 (좌석 번호는 배치도와 같음)
-   * kind: info(입구 안내) / exp(체험형) / career(진로 전시) / check(출구 확인) / photo(포토부스) / wall(뒷벽 전시)
+   * kind: info(입구 안내) / exp(체험형) / career(진로 전시) / check(출구 확인) / photo(포토부스) / wall(칠판 전시)
    * where: 챗봇이 말하는 위치. 왼쪽·오른쪽은 칠판을 바라볼 때 기준이다.
    */
   var zones = [
@@ -75,10 +92,11 @@
       short: '도장판 받는 곳',
       desc: '도장판(스탬프 용지)을 1인당 1장 받고, 관람 순서와 동선을 안내받는 곳이에요.' },
 
-    { id: 'A', kind: 'exp', name: '체험 A', seats: [3, 4],   where: '가운데 줄 앞쪽 책상' },
-    { id: 'B', kind: 'exp', name: '체험 B', seats: [5, 6],   where: '왼쪽 줄 앞쪽 책상' },
-    { id: 'C', kind: 'exp', name: '체험 C', seats: [7, 8], where: '가운데 줄 뒤쪽 책상' },
-    { id: 'D', kind: 'exp', name: '체험 D', seats: [9, 10], where: '왼쪽 줄 뒤쪽 책상' },
+    // 체험형은 교실 왼쪽 가운데에 ㅁ자로 모여 있다. 부원은 ㅁ자 안쪽에, 방문자는 바깥쪽 의자에 앉는다
+    { id: 'A', kind: 'exp', name: '체험 A', seats: [3, 4],  where: '교실 왼쪽 가운데 체험 구역의 칠판 쪽 책상' },
+    { id: 'B', kind: 'exp', name: '체험 B', seats: [5, 6],  where: '교실 왼쪽 가운데 체험 구역의 창가 쪽 책상' },
+    { id: 'C', kind: 'exp', name: '체험 C', seats: [7, 8],  where: '교실 왼쪽 가운데 체험 구역의 복도 쪽 책상' },
+    { id: 'D', kind: 'exp', name: '체험 D', seats: [9, 10], where: '교실 왼쪽 가운데 체험 구역의 뒷벽 쪽 책상' },
 
     { id: 'pc1', kind: 'career', name: '진로 전시 PC 1', seats: [11, 12], field: 'web',   where: '오른쪽 줄 앞에서 1번째' },
     { id: 'pc2', kind: 'career', name: '진로 전시 PC 2', seats: [13, 14], field: 'iot',   where: '오른쪽 줄 앞에서 2번째' },
@@ -89,26 +107,29 @@
       short: '도장 확인 · 보상 받는 곳',
       desc: '도장 개수를 확인하고, 다 모았으면 학교 동아리 도장을 찍어 줘요. 포토부스 티켓이나 간식 중 하나를 고를 수 있어요.' },
 
-    { id: 'photo', kind: 'photo', name: '포토부스', seats: [21], where: '교실 뒤쪽 왼쪽 구석',
+    { id: 'photo', kind: 'photo', name: '포토부스', seats: [21, 22, 23], where: '교실 뒤쪽 왼쪽',
       short: '네 컷 사진 찍는 곳',
-      desc: '인생네컷처럼 네 컷 사진을 찍는 곳이에요. 출구에서 티켓을 받은 사람만 찍을 수 있고, 사진은 나중에 인화해서 나눠 줘요.' },
+      desc: '인생네컷처럼 네 컷 사진을 찍는 곳이에요. 출구에서 티켓을 받은 사람만 찍을 수 있고, 사진은 나중에 인화해서 나눠 줘요. 촬영용 머리띠는 왼쪽 벽 테이블에 있어요.' },
 
-    // x: 뒷벽에서의 위치. 배치도에서 왼쪽부터 1, 2, 3, 4 (네 장을 같은 간격으로 붙임)
-    { id: 'ex1', kind: 'wall', name: '전시 1', wall: 1, x: -1.12 },
-    { id: 'ex2', kind: 'wall', name: '전시 2', wall: 2, x: -0.14 },
-    { id: 'ex3', kind: 'wall', name: '전시 3', wall: 3, x: 0.84 },
-    { id: 'ex4', kind: 'wall', name: '전시 4', wall: 4, x: 1.82 }
+    // 칠판에 붙이는 전시 네 장. x: 칠판에서의 위치, 칠판을 바라볼 때 왼쪽부터 1, 2, 3, 4. side: 'front' 칠판 / 'back' 뒷벽
+    { id: 'ex1', kind: 'wall', name: '전시 1', wall: 1, x: -1.62, side: 'front' },
+    { id: 'ex2', kind: 'wall', name: '전시 2', wall: 2, x: -0.54, side: 'front' },
+    { id: 'ex3', kind: 'wall', name: '전시 3', wall: 3, x: 0.54, side: 'front' },
+    { id: 'ex4', kind: 'wall', name: '전시 4', wall: 4, x: 1.62, side: 'front' }
   ];
+
+  // 전시형 작품이 붙은 곳의 이름 (화면 글과 챗봇 답에 쓴다)
+  var showPlace = zones.some(function (z) { return z.kind === 'wall' && z.side === 'front'; }) ? '칠판' : '뒷벽';
 
   /*
    * "창가 쪽에 뭐 있어?" 같은 질문에 쓰는 위치별 구역 (칠판을 바라볼 때 기준). 두 가지를 함께 말하면 겹치는 곳만 답한다.
    */
   var areas = {
-    left:   { name: '왼쪽(창가)',   zones: ['B', 'D', 'photo'] },
-    center: { name: '가운데',       zones: ['A', 'C', 'check'] },
+    left:   { name: '왼쪽(창가)',   zones: ['A', 'B', 'C', 'D', 'photo'] },
+    center: { name: '가운데',       zones: ['A', 'B', 'C', 'D', 'check'] },
     right:  { name: '오른쪽(복도 쪽)', zones: ['info', 'pc1', 'pc2', 'pc3', 'pc4'] },
-    front:  { name: '앞쪽(칠판 쪽)', zones: ['info', 'A', 'B', 'pc1', 'pc2'] },
-    back:   { name: '뒤쪽',         zones: ['C', 'D', 'pc3', 'pc4', 'check', 'photo', 'ex1', 'ex2', 'ex3', 'ex4'] },
+    front:  { name: '앞쪽(칠판 쪽)', zones: ['info', 'ex1', 'ex2', 'ex3', 'ex4', 'A', 'pc1', 'pc2'] },
+    back:   { name: '뒤쪽',         zones: ['D', 'pc3', 'pc4', 'check', 'photo'] },
     corner: { name: '구석',         zones: ['photo'] }
   };
 
@@ -161,22 +182,22 @@
 
     { id: 'lol', name: '리그오브레전드', type: 'exh', topic: '게임 데이터 분석을 통한 승률과 플레이 스타일 탐구',
       desc: '게임 데이터를 분석해서 승률과 플레이 스타일 사이의 관계를 탐구한 전시예요.',
-      how: '뒷벽에 붙은 전시물을 자유롭게 읽어 보세요.',
+      how: '칠판에 붙은 전시물을 자유롭게 읽어 보세요.',
       aliases: ['리그오브레전드', '리그오브레전드팀', '롤', 'lol', '승률', '플레이스타일', '게임데이터'], tags: ['게임', '데이터'] },
 
     { id: 'medical', name: 'Medical Guide', type: 'exh', topic: '환자 맞춤형 복약 가이드 · 성분 충돌 방지 검색 앱',
       desc: '환자에게 맞는 복약 방법을 안내하고, 함께 먹으면 안 되는 성분을 검색해 주는 앱을 소개하는 전시예요.',
-      how: '뒷벽에 붙은 전시물을 자유롭게 읽어 보세요.',
+      how: '칠판에 붙은 전시물을 자유롭게 읽어 보세요.',
       aliases: ['medicalguide', 'medical', '메디컬가이드', '메디칼가이드', '메디컬', '복약가이드', '복약', '성분충돌', '약검색'], tags: ['앱'] },
 
     { id: 'ttobot', name: '또봇', type: 'exh', topic: '피지컬 컴퓨팅을 이용한 로봇 만들기',
       desc: '피지컬 컴퓨팅으로 로봇을 만든 과정을 소개하는 전시예요.',
-      how: '뒷벽에 붙은 전시물을 자유롭게 읽어 보세요.',
+      how: '칠판에 붙은 전시물을 자유롭게 읽어 보세요.',
       aliases: ['또봇', '피지컬컴퓨팅', '로봇만들기'], tags: ['로봇', '하드웨어'] },
 
     { id: 'j', name: 'J', type: 'exh', topic: '비밀번호 강도 측정 툴',
       desc: '비밀번호가 얼마나 안전한지 측정해 주는 도구를 소개하는 전시예요.',
-      how: '뒷벽에 붙은 전시물을 자유롭게 읽어 보세요.',
+      how: '칠판에 붙은 전시물을 자유롭게 읽어 보세요.',
       aliases: ['j', '제이', '비밀번호강도', '비밀번호', '비번', '패스워드'], tags: ['보안'] }
   ];
 
@@ -184,7 +205,7 @@
    * 팀별 자리 배정
    * confirmed 를 true 로 바꾸면 화면의 "임시 배정" 표시가 사라집니다.
    * part1 / part2: 체험 구역(A~D)에 앉는 팀 id
-   * exhibit: 뒷벽 전시 1~4번에 붙는 팀 id
+   * exhibit: 칠판 전시 1~4번에 붙는 팀 id
    */
   var assignment = {
     confirmed: false,
@@ -209,7 +230,7 @@
   /*
    * 관리자 · 방문자 기본 설정
    * visitors: 지도에 걸어 다니는 방문자 모형 수 (동아리 방문 인원수, 0~80)
-   * adminPasswordHash: 관리자 비밀번호의 SHA-256 해시. 기본 비밀번호는 codeon2026 입니다.
+   * adminPasswordHash: 관리자 비밀번호의 SHA-256 해시.
    *                    관리자 창 > 설정에서 바꾸세요. (비밀번호를 글자 그대로 적어 두지 않기 위해 해시로 저장)
    */
   var settings = {
@@ -277,7 +298,7 @@
   };
 
   return {
-    layoutId: layoutId, theme: theme, look: look, showControls: showControls, room: room, desks: desks,
+    layoutId: layoutId, theme: theme, look: look, showControls: showControls, room: room, desks: desks, props: props, showPlace: showPlace,
     event: event, parts: parts, zones: zones, areas: areas, teams: teams,
     assignment: assignment, career: career, tagWords: tagWords, stamp: stamp,
     settings: settings, saved: saved, congestion: congestion, photoFrames: photoFrames

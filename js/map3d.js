@@ -31,12 +31,11 @@
   var DIR = { front: [0, -1], back: [0, 1], left: [-1, 0], right: [1, 0] };   // 의자가 있는 쪽
 
   /*
-   * 사람이 다니는 길. 가구 사이의 빈 통로 위치만 적는다.
-   *   세로 통로: wall 왼쪽 벽 쪽 / left 왼쪽 줄과 가운데 줄 사이 / up·right 가운데 줄과 진로 전시 사이(넓어서 두 줄)
-   *   가로 복도: front 칠판 쪽 / mid 앞뒤 체험 사이 / back 체험과 도장 확인 책상 사이 / rear 뒷벽 앞
-   *   rearIn: 포토부스 책상과 도장 확인 책상 사이 / rearUp: 뒷벽에서 진로 전시로 올라가는 길
+   * 추천 동선이 지나는 길. 가구 사이의 빈 통로 위치만 적는다.
+   *   up·right 체험 ㅁ자와 진로 전시 사이의 넓은 통로 (올라가는 줄, 진로 전시를 따라 내려가는 줄) / wall 창가 통로
+   *   show 칠판 전시 앞 / front 교탁과 체험 ㅁ자 사이 / back 도장 확인 책상 앞 / rear 체험 ㅁ자와 포토부스 사이
    */
-  var WAY = { wall: -5.4, left: -2.32, up: 0.95, right: 2.3, front: -4.25, mid: -0.15, back: 3.15, rear: 5.15, rearIn: -1.3, rearUp: 1.88 };
+  var WAY = { wall: -5.15, up: 0.85, right: 2.3, show: -4.05, front: -3.22, back: 2.1, rear: 2.75 };
 
   function roundedRect(w, d, r) {
     var s = new THREE.Shape(), x = -w / 2, y = -d / 2;
@@ -68,8 +67,12 @@
     var part = 1;
     var ROOM = { x0: -DATA.room.w / 2, x1: DATA.room.w / 2, z0: -DATA.room.d / 2, z1: DATA.room.d / 2, h: DATA.room.h };
     var DOOR_Z = { in: ROOM.z0 + 0.8, out: ROOM.z1 - 0.8 };
-    var WALL_Z = ROOM.z1 - 0.1;                                // 뒷벽 전시물
-    var TEACHER = { x: 0.58, z: -5.0 }, TV = { x: -4.93, z: -5.36 }, TABLET = { x: -4.0, z: 3.48 };
+    // 전시물이 붙는 벽: side 가 'front' 면 칠판, 아니면 뒷벽. f 는 벽에서 교실 안쪽으로 향하는 방향
+    function wallOf(def) { return def.side === 'front' ? { z: ROOM.z0 + 0.085, f: 1, y: 1.645 } : { z: ROOM.z1 - 0.1, f: -1, y: 1.55 }; }
+    var SHOW_FRONT = DATA.zones.some(function (q) { return q.kind === 'wall' && q.side === 'front'; });   // 칠판에 전시물이 붙으면 칠판 글씨는 뺀다
+    var PROP = {}; (DATA.props || []).forEach(function (q) { PROP[q.id] = q; });
+    var TEACHER = PROP.teacher || { x: 0.58, z: ROOM.z0 + 1.34 }, TV = PROP.tv || { x: -4.78, z: ROOM.z0 + 0.63, y: 2.26 }, TABLET = PROP.tablet || { x: -4.0, z: 2.33 };
+    var PLAN = root.CODEON_CROWD.classroom(DATA, { sit: true });   // 부원이 앉는 안쪽 의자(hosts), 포토부스 담당이 서는 자리(staff), 사람이 다니는 길
 
     // 실사풍 교실(room3d.js)을 쓸 수 있으면 겉모습만 바꿔 끼운다. 아래의 기능 코드는 두 모습이 함께 쓴다.
     var REAL = !!(root.CODEON_REAL && root.CODEON_REAL.match(DATA)), room = null, folk = null;
@@ -212,6 +215,7 @@
         g.fillStyle = '#24543F'; g.fillRect(0, 0, w, h);
         g.fillStyle = 'rgba(255,255,255,0.04)';
         for (var i = 0; i < 60; i++) g.fillRect(Math.random() * w, Math.random() * h, 60 + Math.random() * 160, 2);
+        if (SHOW_FRONT) return;
         g.textAlign = 'left'; g.textBaseline = 'middle';
         g.fillStyle = '#F5F2E6';
         g.font = '400 80px Jua, Pretendard, "Malgun Gothic", sans-serif';
@@ -220,14 +224,14 @@
         g.font = '400 58px Jua, Pretendard, "Malgun Gothic", sans-serif';
         g.fillText(DATA.event.clubEn + ' 부스 안내', 350, 225);
       });
-      var board = box(5.45, 1.5, 0.08, mat(0xffffff, { map: boardTex }), 0, 1.75, ROOM.z0 + 0.06, scene, false);
+      var board = box(4.42, 1.25, 0.08, mat(0xffffff, { map: boardTex }), 0, 1.645, ROOM.z0 + 0.06, scene, false);
       board.receiveShadow = true;
-      box(5.6, 0.1, 0.14, mat(0x8A6B4A), 0, 0.96, ROOM.z0 + 0.1, scene, false);
-      if (root.CODEON_LOGO && !REAL) {
+      box(4.56, 0.1, 0.14, mat(0x8A6B4A), 0, 0.98, ROOM.z0 + 0.1, scene, false);
+      if (root.CODEON_LOGO && !REAL && !SHOW_FRONT) {
         new THREE.TextureLoader().load(root.CODEON_LOGO, function (tex) {
           tex.colorSpace = THREE.SRGBColorSpace;
           var logo = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), decal(new THREE.MeshBasicMaterial({ map: tex, transparent: true })));
-          logo.position.set(-1.95, 1.75, ROOM.z0 + 0.12);
+          logo.scale.setScalar(0.82); logo.position.set(-1.6, 1.645, ROOM.z0 + 0.12);
           scene.add(logo);
         });
       }
@@ -239,11 +243,17 @@
       box(0.36, 0.02, 0.25, mat(0x2A3140), tx, 0.86, tz);
       box(0.36, 0.24, 0.02, mat(0x2A3140), tx, 0.98, tz + 0.12);
       // 천장에 달린 75인치 TV (왼쪽 앞 구석)
-      var tv = new THREE.Group(); tv.position.set(TV.x, 0, TV.z); tv.rotation.y = 35 * Math.PI / 180;
-      box(1.66, 0.94, 0.1, mat(0x151A20), 0, 2.4, 0, tv);
+      var tv = new THREE.Group(), tvY = TV.y || 2.3; tv.position.set(TV.x, 0, TV.z); tv.rotation.y = (TV.angle || 35) * Math.PI / 180;
+      box(1.66, 0.94, 0.1, mat(0x151A20), 0, tvY, 0, tv);
       var face = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 0.84), decal(new THREE.MeshBasicMaterial({ color: 0x2F4A6B })));
-      face.position.set(0, 2.4, 0.056); tv.add(face);
+      face.position.set(0, tvY, 0.056); tv.add(face);
       scene.add(tv);
+      // 태블릿 보관함, 청소도구함, 분리수거함, 휴지통 (기본 지도에서는 단색 상자, 보관함은 앞에 검은 유리문)
+      var PC = { charge1: 0xEFEDE8, charge2: 0xEFEDE8, cleaning: 0xC9A576, recycle: 0x2A8589, trash: 0x3A6FAE };
+      (DATA.props || []).forEach(function (q) {
+        if (PC[q.id]) box(q.w, q.h, q.d, mat(PC[q.id]), q.x, q.h / 2, q.z);
+        if (q.face === 'right') box(0.02, q.h * 0.86, q.d * 0.84, mat(0x23282F, { roughness: 0.3 }), q.x + q.w / 2 + 0.005, q.h * 0.52, q.z);
+      });
     })();
 
     scene = stage;
@@ -285,7 +295,7 @@
     DATA.desks.forEach(function (dk) {
       var def = deskZone[dk.n], z = def ? ensureZone(def) : null;
       var color = z ? z.color : COLORS.none, parent = z ? z.group : freeDesks;
-      var dir = DIR[dk.chair] || DIR.back, ry = Math.atan2(dir[0], dir[1]), side = dir[0] !== 0;
+      var side = !!dk.turn || dk.chair === 'left' || dk.chair === 'right', dir = DIR[dk.chair] || (side ? DIR.right : DIR.back), ry = Math.atan2(dir[0], dir[1]);
       var vis = REAL ? junk : parent;
       var made = REAL ? room.madeAs(dk.x, dk.z) : 0;
       put('desk-' + made, parent);
@@ -324,7 +334,7 @@
         var hw = (side ? DESK.d : DESK.w) / 2, hd = (side ? DESK.w : DESK.d) / 2, c = dk.chair === 'none' ? 0 : 0.48;
         var b = { x0: dk.x - hw + Math.min(0, dir[0] * c), x1: dk.x + hw + Math.max(0, dir[0] * c), z0: dk.z - hd + Math.min(0, dir[1] * c), z1: dk.z + hd + Math.max(0, dir[1] * c) };
         grow(z, b.x0, b.x1, b.z0, b.z1);
-        z.desks.push({ x: dk.x, z: dk.z, cx: dk.x + dir[0] * (DESK.d / 2 + CHAIR_GAP), cz: dk.z + dir[1] * (DESK.d / 2 + CHAIR_GAP) });
+        z.desks.push({ n: dk.n, x: dk.x, z: dk.z, cx: dk.x + dir[0] * (DESK.d / 2 + CHAIR_GAP), cz: dk.z + dir[1] * (DESK.d / 2 + CHAIR_GAP) });
         var hit = box(b.x1 - b.x0, 1.2, b.z1 - b.z0, hitMat, (b.x0 + b.x1) / 2, 0.6, (b.z0 + b.z1) / 2, scene, false);
         hit.userData.zoneId = def.id; hitMeshes.push(hit);
       }
@@ -336,8 +346,13 @@
       chairAt(z.seat.x, z.seat.z, 0, REAL ? junk : z.group); put(id + '-seat', z.group);
       grow(z, z.seat.x - 0.2, z.seat.x + 0.2, z.seat.z, z.seat.z + 0.22);
     });
+    // 체험 ㅁ자의 안쪽 의자 (부원 자리)
+    Object.keys(PLAN.hosts).forEach(function (id) {
+      var z = zones[id], h = PLAN.hosts[id]; if (!z) return;
+      chairAt(h.x, h.z, h.yaw + Math.PI, REAL ? junk : z.group); put('host-' + id, z.group);
+    });
 
-    // 뒷벽 전시 4칸: 양면 게시판
+    // 전시 4칸: 양면 게시판 (칠판이나 뒷벽에 붙인다)
     function posterTexture(n, team, color) {
       return canvasTexture(384, 512, function (g, w, h) {
         g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
@@ -353,36 +368,40 @@
       });
     }
     DATA.zones.filter(function (q) { return q.kind === 'wall'; }).forEach(function (def) {
-      var z = ensureZone(def), x = def.x, zz = WALL_Z;
+      var z = ensureZone(def), x = def.x, W = wallOf(def), zz = W.z, f = W.f, y = W.y;
       var team = teamById[A.exhibit[def.wall]];
       var tex = posterTexture(def.wall, team, z.color);
-      var frame = box(0.84, 1.14, 0.05, mat(z.color.accent), x, 1.55, zz, z.group);
+      var frame = box(0.84, 1.14, 0.05, mat(z.color.accent), x, y, zz, z.group);
       var faceGeo = new THREE.PlaneGeometry(0.77, 1.04);
-      var f1 = new THREE.Mesh(faceGeo, decal(new THREE.MeshBasicMaterial({ map: tex }))); f1.position.set(x, 1.55, zz - 0.035); f1.rotation.y = Math.PI; z.group.add(f1);
-      var f2 = new THREE.Mesh(faceGeo, decal(new THREE.MeshBasicMaterial({ map: tex }))); f2.position.set(x, 1.55, zz + 0.035); z.group.add(f2);
+      var f1 = new THREE.Mesh(faceGeo, decal(new THREE.MeshBasicMaterial({ map: tex }))); f1.position.set(x, y, zz + f * 0.035); f1.rotation.y = f > 0 ? 0 : Math.PI; z.group.add(f1);
+      var f2 = new THREE.Mesh(faceGeo, decal(new THREE.MeshBasicMaterial({ map: tex }))); f2.position.set(x, y, zz - f * 0.035); f2.rotation.y = f > 0 ? Math.PI : 0; z.group.add(f2);
       z.posterFaces = [f1, f2];
       z.tops.push(frame);
-      grow(z, x - 0.3, x + 0.3, zz - 0.62, zz - 0.02);
-      z.desks.push({ x: x, z: zz - 0.3 });
-      z.isWall = true;
-      var hit = box(0.9, 1.16, 0.2, hitMat, x, 1.55, zz, scene, false);   // 포스터 크기만큼만 눌리게 (뒤의 도장 확인 책상을 가리지 않게)
+      grow(z, x - 0.3, x + 0.3, zz + Math.min(f * 0.02, f * 0.62), zz + Math.max(f * 0.02, f * 0.62));
+      z.desks.push({ x: x, z: zz + f * 0.3 });
+      z.isWall = true; z.wall = W;
+      var hit = box(0.9, 1.16, 0.2, hitMat, x, y, zz, scene, false);   // 포스터 크기만큼만 눌리게 (가까운 책상을 가리지 않게)
       hit.userData.zoneId = def.id; hitMeshes.push(hit);
     });
 
-    // 포토부스: 촬영 태블릿 거치대(뒷벽 쪽을 향함)와 책상 위 인화기
+    // 포토부스: 촬영 태블릿 거치대(뒷벽 쪽을 향함), 뒷벽 쪽 책상 위의 인화기와 노트북, 왼쪽 벽의 머리띠 테이블. 태블릿과 뒷벽 사이가 찍는 자리다
     (function () {
       var z = zones.photo; if (!z) return;
-      var d = z.desks[0], tx = TABLET.x, tz = TABLET.z, vis = REAL ? junk : z.group;
-      put('photo-stand', z.group); put('photo-printer', z.group);
-      box(0.26, 0.18, 0.2, mat(0xF2F1ED), d.x + 0.1, DESK.h + 0.09, d.z, vis);
-      box(0.18, 0.02, 0.02, darkMat, d.x + 0.1, DESK.h + 0.06, d.z + 0.1, vis);
+      var d = z.desks[0], lap = z.desks[1], hb = z.desks[2], tx = TABLET.x, tz = TABLET.z, vis = REAL ? junk : z.group;
+      ['photo-stand', 'photo-printer', 'photo-bands'].forEach(function (k) { put(k, z.group); });
+      if (REAL && lap) room.addScreen(z.group, lap.x, 0.74, lap.z - 0.03, Math.PI, z.color.css);
+      box(0.18, 0.06, 0.13, mat(0xF2F1ED), d.x, DESK.h + 0.03, d.z, vis);
+      box(0.13, 0.02, 0.1, mat(0xC9CCD0), d.x, DESK.h + 0.012, d.z - 0.1, vis);
+      if (lap) { box(0.36, 0.02, 0.25, darkMat, lap.x, DESK.h + 0.012, lap.z, vis); box(0.36, 0.25, 0.02, darkMat, lap.x, DESK.h + 0.145, lap.z + 0.125, vis); }
+      if (hb) [-0.28, 0, 0.28].forEach(function (k, i) {      // 머리띠
+        var band = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.008, 6, 16, Math.PI), mat([0xC9453F, 0x3C8A5A, 0x7A5A35][i])); band.position.set(hb.x, DESK.h + 0.03, hb.z + k); band.rotation.y = Math.PI / 2; vis.add(band); });
       box(0.42, 0.05, 0.42, legMat, tx, 0.025, tz, vis);
       box(0.05, 1.2, 0.05, legMat, tx, 0.62, tz, vis);
       box(0.32, 0.46, 0.04, darkMat, tx, 1.3, tz, vis);
       var face = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.4), decal(new THREE.MeshBasicMaterial({ color: 0xF2811D })));
       face.position.set(tx, 1.3, tz + 0.023); vis.add(face);
-      grow(z, tx - 0.75, d.x + 0.48, tz - 0.25, 5.45);
-      var hit = box(1.3, 1.6, 2.0, hitMat, tx, 0.8, 4.4, scene, false);
+      grow(z, tx - 0.75, tx + 0.75, tz - 0.25, tz + 2.25);
+      var hit = box(1.5, 1.6, 2.4, hitMat, tx, 0.8, tz + 1.0, scene, false);
       hit.userData.zoneId = 'photo'; hitMeshes.push(hit);
     })();
 
@@ -409,7 +428,7 @@
       beacon.rotation.x = Math.PI; beacon.visible = false;
       scene.add(beacon);
       z.beacon = beacon;
-      z.labelY = z.isWall ? (z.def.wall % 2 ? 0.55 : 2.4) : (z.kind === 'check' ? 1.9 : 1.55);   // 전시 이름표는 포스터 아래, 위로 번갈아
+      z.labelY = z.isWall ? (z.wall.f > 0 ? (z.def.wall % 2 ? 2.42 : 0.86) : z.def.wall % 2 ? 0.55 : 2.4) : (z.kind === 'check' ? 1.9 : 1.55);   // 전시 이름표는 포스터 위, 아래로 번갈아
       z.active = 0; z.target = 0;
     });
 
@@ -447,12 +466,13 @@
       var z = zones[id];
       if (z.isWall) return;
       if (z.kind === 'exp') {
-        person(z.desks[0].cx, z.desks[0].cz, z.color.accent, z.group, false, Math.atan2(z.desks[0].x - z.desks[0].cx, z.desks[0].z - z.desks[0].cz));
+        var hd = PLAN.hosts[id];           // ㅁ자 안쪽 의자에 앉아 바깥을 본다
+        person(hd.x, hd.z, z.color.accent, z.group, false, hd.yaw);
       } else if (z.kind === 'photo') {
-        z.staff = person(z.desks[0].x, z.desks[0].z + 0.55, z.color.accent, z.group, true, -Math.PI / 2);
+        var ps = PLAN.staff.photo; z.staff = person(ps.x, ps.z, z.color.accent, z.group, true, ps.yaw);
       } else if (z.seat) {
         z.staff = person(z.seat.x, z.seat.z, z.color.accent, z.group, false, Math.PI);
-      } else {
+      } else if (!REAL) {            // 실사풍에서는 진로 전시 자리에 방문자가 와서 앉았다가 일어난다 (crowd.js)
         person(z.desks[0].cx, z.desks[0].cz, z.color.accent, z.group, false, Math.atan2(z.desks[0].x - z.desks[0].cx, z.desks[0].z - z.desks[0].cz));
       }
     });
@@ -483,12 +503,13 @@
         hill(h * 0.88, 14, 4.0, '#FFFFFF');
         for (var i = 0; i < 90; i++) { g.fillStyle = 'rgba(255,255,255,' + (0.5 + Math.random() * 0.5) + ')'; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 1.5 + Math.random() * 3, 0, 7); g.fill(); }
       });
-      if (!REAL) [-2.5, 0.9, 4.1].forEach(function (wz) {
+      if (!REAL) [-0.345, -0.115, 0.115, 0.345].forEach(function (k) {
+        var wz = k * (ROOM.z1 - ROOM.z0);
         var g = new THREE.Group(); g.position.set(ROOM.x0, 1.78, wz); g.rotation.y = Math.PI / 2; scene.add(g);
-        var pane = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.3), decal(new THREE.MeshBasicMaterial({ map: view }))); pane.position.z = 0.02; g.add(pane);
+        var pane = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.3), decal(new THREE.MeshBasicMaterial({ map: view }))); pane.position.z = 0.02; g.add(pane);
         var f = mat(0xFFFDF8);
-        box(2.26, 0.08, 0.08, f, 0, 0.69, 0.04, g, false); box(2.36, 0.09, 0.16, f, 0, -0.69, 0.08, g, false);
-        [-1.09, 0, 1.09].forEach(function (x) { box(x ? 0.08 : 0.05, 1.38, 0.07, f, x, 0, 0.04, g, false); });
+        box(2.06, 0.08, 0.08, f, 0, 0.69, 0.04, g, false); box(2.16, 0.09, 0.16, f, 0, -0.69, 0.08, g, false);
+        [-0.99, 0, 0.99].forEach(function (x) { box(x ? 0.08 : 0.05, 1.38, 0.07, f, x, 0, 0.04, g, false); });
       });
       // 전구 줄: 칠판 위와 양옆 벽
       var wire = new THREE.LineBasicMaterial({ color: 0x8FA08C }), bulbGeo = new THREE.SphereGeometry(0.062, 10, 8), o = new THREE.Object3D();
@@ -554,14 +575,15 @@
       fox.userData.tail = tail;
     })();
     if (XMAS) { var foxHat = santaHat(1.35); foxHat.position.set(0.02, 1.03, 0.02); fox.add(foxHat); }
-    fox.position.set(-5.05, 0, -4.3); fox.rotation.y = 1.2; fox.scale.setScalar(1.25);
+    var FOX_YAW = 0.35;
+    fox.position.set(TEACHER.x + 0.42, 0, TEACHER.z - 0.78); fox.rotation.y = FOX_YAW; fox.scale.setScalar(1.25);   // 교탁 뒤에서 교실을 본다
     scene.add(fox);
-    var foxHit = box(0.8, 1.5, 0.8, hitMat, -5.05, 0.75, -4.3, scene, false);
+    var foxHit = box(0.8, 1.5, 0.8, hitMat, fox.position.x, 0.75, fox.position.z, scene, false);
     foxHit.userData.fox = true; hitMeshes.push(foxHit);
 
     // ---------- 관람 동선 ----------
     // 들를 곳 목록(stops)을 받으면, 통로와 복도를 따라가는 길을 만들어 점으로 표시한다. (만드는 함수는 아래 방문자 모형 부분)
-    var routeCurve = null, routeLabels = [], routeLine = null;
+    var routeCurve = null, routeLabels = [], routeLine = null, routeIds = {};
     var ROUTE_N = 150;
     var routeDots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: 0xF2811D }), ROUTE_N);
     routeDots.visible = false; routeDots.frustumCulled = false;
@@ -616,24 +638,21 @@
       var r = g.createRadialGradient(w / 2, w / 2, 2, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(38,30,24,0.62)'); r.addColorStop(0.45, 'rgba(38,30,24,0.28)'); r.addColorStop(1, 'rgba(38,30,24,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }) }), CROWD_MAX);
     blob.frustumCulled = false; blob.count = 0; blob.renderOrder = 1; scene.add(blob);
     // 누가 어디로 어떻게 걷는지는 crowd.js 가 정한다
-    var sim = root.CODEON_CROWD.create(DATA), crowdCount = 0, crowdOpacity = 1, lastPoke = -1e9;
+    var sim = root.CODEON_CROWD.create(DATA, null, { sit: REAL }), crowdCount = 0, crowdOpacity = 1, lastPoke = -1e9;
     var DOOR_IN = { x: ROOM.x1 - 0.2, z: DOOR_Z.in }, DOOR_OUT = { x: ROOM.x1 - 0.2, z: DOOR_Z.out, exit: true };
 
-    // 체험 묶음의 양옆 통로 (왼쪽, 오른쪽)
-    function aislesOf(z) { return z.center.x < WAY.left ? [WAY.wall, WAY.left] : [WAY.left, WAY.up]; }
-    // 동선 표시용: 흔들림 없이 항상 같은 자리. ax 를 주면 그쪽 통로에 선다.
+    // 동선 표시용: 흔들림 없이 항상 같은 자리. 가장 가까운 길에서 그 자리로 들어간다
     function fixedSpot(stop) {
       if (stop.id === undefined) return { x: stop.x, z: stop.z, qx: stop.x, qz: stop.z, direct: stop.direct };   // 경유 지점
       var z = zones[stop.id];
       if (!z) return null;
-      if (stop.id === 'info') return { x: z.center.x, z: WAY.front, qx: z.center.x, qz: WAY.front };
-      if (stop.id === 'check') return { x: z.center.x, z: 3.42, qx: z.center.x, qz: WAY.back };
-      if (stop.id === 'photo') return { x: -3.9, z: 4.9, qx: -3.6, qz: WAY.rear };
-      if (z.isWall) return { x: z.def.x, z: 5.28, qx: z.def.x, qz: WAY.rear };
+      if (stop.id === 'info') return { x: z.center.x, z: z.desks[0].z - 0.72, qx: z.center.x, qz: -4.7 };
+      if (stop.id === 'check') return { x: z.center.x, z: z.desks[0].z - 0.7, qx: z.center.x, qz: WAY.back };
+      if (stop.id === 'photo') return { x: TABLET.x + 0.45, z: TABLET.z + 1.5, qx: -3.05, qz: 3.45 };
+      if (z.isWall) return { x: z.def.x, z: z.wall.z + z.wall.f * 0.95, qx: z.def.x, qz: z.wall.f > 0 ? WAY.show : ROOM.z1 - 0.8 };
       if (z.kind === 'career') return { x: 2.42, z: z.center.z, qx: WAY.right, qz: z.center.z };
-      var ax = stop.ax !== undefined ? stop.ax : aislesOf(z)[1], toward = ax < z.center.x ? 1 : -1;
-      var zz = z.center.z + (z.center.x < WAY.left ? 0.35 : -0.35);     // 통로 양쪽 팀의 번호표가 겹치지 않게
-      return { x: ax + toward * 0.2, z: zz, qx: ax, qz: zz };
+      var h = PLAN.hosts[stop.id], c = { x: (z.desks[0].x + z.desks[1].x) / 2, z: (z.desks[0].z + z.desks[1].z) / 2 };   // 체험: ㅁ자 바깥쪽, 의자 뒤
+      return { x: c.x + Math.sin(h.yaw) * 1.16, z: c.z + Math.cos(h.yaw) * 1.16 };
     }
     function routePoints(stops) {
       var pts = [[DOOR_IN.x, DOOR_IN.z]], cur = DOOR_IN, marks = [];
@@ -682,15 +701,12 @@
       }
       function line(points) { for (var i = 1; i < points.length; i++) EDGES.push([node(points[i - 1][0], points[i - 1][1]), node(points[i][0], points[i][1])]); }
       var W = WAY;
-      line([[DOOR_IN.x, DOOR_IN.z], [4.9, W.front], [W.right, W.front], [W.up, W.front], [W.left, W.front], [W.wall, W.front]]);
-      line([[W.right, W.mid], [W.up, W.mid], [W.left, W.mid], [W.wall, W.mid]]);
-      line([[W.right, W.back], [W.up, W.back], [W.rearIn, W.back], [W.left, W.back], [W.wall, W.back]]);
-      line([[-3.6, W.rear], [W.rearIn, W.rear], [W.right, W.rear], [DOOR_OUT.x, DOOR_OUT.z]]);
-      line([[W.wall, W.front], [W.wall, W.mid], [W.wall, W.back]]);
-      line([[W.left, W.front], [W.left, W.mid], [W.left, W.back]]);
-      line([[W.up, W.front], [W.up, W.mid], [W.up, W.back]]);
-      line([[W.right, W.front], [W.right, W.mid], [W.right, W.back], [W.right, W.rear]]);
-      line([[W.rearIn, W.back], [W.rearIn, W.rear]]);
+      line([[DOOR_IN.x, DOOR_IN.z], [4.6, -4.7], [2.5, -4.6], [2.05, W.show], [W.right, W.front]]);
+      line([[2.05, W.show], [-1.75, W.show], [-1.9, W.front]]);                                             // 칠판 전시 앞
+      line([[W.right, W.front], [W.up, W.front], [-1.9, W.front], [-4.2, W.front], [-4.75, -2.55], [W.wall, -1.9], [W.wall, 0.9], [-4.9, 1.25], [-3.85, 1.6], [-3.35, 2.2], [-2.9, W.rear]]);   // 체험 ㅁ자를 도는 길
+      line([[W.right, W.back], [W.up, W.back], [-0.1, 2.3], [-0.75, W.rear], [-2.9, W.rear], [-3.05, 3.45]]);
+      line([[W.up, W.front], [W.up, -0.3], [W.up, W.back]]);
+      line([[W.right, W.front], [W.right, W.back], [W.right, 4.2], [4.6, 4.45], [DOOR_OUT.x, DOOR_OUT.z]]);
     })();
     // 점에서 가장 가까운 선과, 그 선 위의 점
     function snap(x, z) {
@@ -728,6 +744,8 @@
       }
       return [s.p].concat(mid, [t.p, [to.x, to.z]]).map(function (p) { return [p[0], p[1]]; });
     }
+    // 자리에 있는 부원 모형 보이기/숨기기
+    function showStaff(on) { on = !!on; (REAL ? folk.figures : people).forEach(function (p) { p.g.visible = on; }); }
     function setCrowd(count, weights, mode) {
       crowdCount = Math.max(0, Math.min(CROWD_MAX, Math.round(count || 0)));
       sim.setCount(crowdCount, weights, mode);
@@ -764,7 +782,9 @@
     }
     Object.keys(zones).forEach(function (id) {
       var z = zones[id];
-      z.label = addLabel(new THREE.Vector3(z.center.x, z.labelY, z.isWall ? WALL_Z - (z.def.wall % 2 ? 0 : 0.6) : z.center.z - (z.kind === 'check' ? 0.75 : 0.3)), 'zone kind-' + z.kind, id);
+      var lz = z.isWall ? (z.wall.f > 0 ? z.wall.z : z.wall.z - (z.def.wall % 2 ? 0 : 0.6)) : z.center.z - (z.kind === 'check' ? 0.75 : 0.3), h = PLAN.hosts[id];
+      if (h) lz = z.desks[0].z / 2 + z.desks[1].z / 2;                      // 체험: 자기 책상 바로 위 (ㅁ자 안에서 이름이 섞이지 않게)
+      z.label = addLabel(new THREE.Vector3(h ? z.desks[0].x / 2 + z.desks[1].x / 2 : z.kind === 'photo' ? TABLET.x + 0.6 : z.center.x, z.labelY, lz), 'zone kind-' + z.kind, id);
     });
     var fixed = [
       [REAL ? new THREE.Vector3(-2.35, 2.42, ROOM.z0 + 0.1) : new THREE.Vector3(0, 2.75, ROOM.z0 + 0.1), '칠판'],
@@ -793,7 +813,7 @@
     }
     refreshLabels();
 
-    // 자리 배정이 바뀌었을 때: 이름표와 뒷벽 게시판 그림을 새로 그린다
+    // 자리 배정이 바뀌었을 때: 이름표와 전시 게시판 그림을 새로 그린다
     function refresh() {
       refreshLabels();
       Object.keys(zones).forEach(function (id) {
@@ -843,17 +863,34 @@
 
     // ---------- 1인칭으로 걷기 ----------
     // me.k 는 위에서 보기(0)와 1인칭(1) 사이의 이동 정도. yaw 0 은 뒷벽을 보는 방향이다.
-    var me = { on: false, k: 0, x: 0, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0, r: 0.2, bob: 0, keys: {}, stick: { x: 0, y: 0 }, near: null, look: 0, guide: null, locked: false, noLock: false };
+    var me = { on: false, k: 0, x: 0, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0, r: 0.2, bob: 0, keys: {}, stick: { x: 0, y: 0 }, near: null, look: 0, guide: null, locked: false, noLock: false, seat: null, sit: null, seatAt: null, sitK: 0, from: null };
     var EYE = 1.52, eyeP = new THREE.Vector3(), eyeQ = new THREE.Quaternion(), eyeE = new THREE.Euler(0, 0, 0, 'YXZ'), CALM = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // 천장: 교실 안에 서 있을 때만 보인다 (위에서 볼 때는 방 안을 가리므로 숨긴다)
-    var ceiling = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.x1 - ROOM.x0, ROOM.z1 - ROOM.z0), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTexture(1160, 1180, function (g, w, h) {
+    var ceiling = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.x1 - ROOM.x0, ROOM.z1 - ROOM.z0), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTexture(1160, Math.round((ROOM.z1 - ROOM.z0) * 100), function (g, w, h) {
       g.fillStyle = REAL ? '#E4E1DA' : '#FBF4E8'; g.fillRect(0, 0, w, h);
       g.fillStyle = 'rgba(90,80,66,0.05)'; for (var i = 0; i < 5000; i++) g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
       g.strokeStyle = 'rgba(110,100,86,0.35)'; g.lineWidth = 2; for (var x = 0; x <= w; x += 60) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (var y = 0; y <= h; y += 60) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-      [-3.28, 0.07, 3.42].forEach(function (lx) { [-3.42, -0.07, 3.28].forEach(function (lz) {   // 형광등
+      [-3.28, 0.07, 3.42].forEach(function (lx) { [-3.1, 0, 3.1].forEach(function (lz) {   // 형광등
         var px = (lx - ROOM.x0) * 100, py = (lz - ROOM.z0) * 100; g.fillStyle = 'rgba(255,253,246,0.5)'; g.fillRect(px - 30, py - 79, 60, 158); g.fillStyle = '#FFFFFF'; g.fillRect(px - 16, py - 65, 32, 130); }); });
     }) }));
     ceiling.rotation.x = Math.PI / 2; ceiling.scale.y = -1; ceiling.material.side = THREE.DoubleSide; ceiling.position.y = ROOM.h; ceiling.visible = false; scene.add(ceiling);
+    var seats = [], SIT_EYE = 1.17;
+    // 방문자 모형과 같은 의자를 쓴다. 누가 앉아 있거나 앉으러 오는 의자에는 앉을 수 없고, 내가 앉은 의자에는 방문자가 오지 않는다.
+    Object.keys(sim.room.slots).forEach(function (id) { sim.room.slots[id].forEach(function (s) { if (s.seat) seats.push({ x: s.seat.x, z: s.seat.z, yaw: s.seat.yaw, zone: id, slot: s }); }); });
+    if (!seats.length) Object.keys(zones).forEach(function (id) { var z = zones[id]; if (!z.isWall && (z.kind === 'exp' || z.kind === 'career') && z.desks.length > 1) { var d = z.desks[1]; seats.push({ x: d.cx, z: d.cz, yaw: Math.atan2(d.x - d.cx, d.z - d.cz), zone: id }); } });
+    function nearSeat() {
+      var best = null, bd = 1.2, fx = Math.sin(me.yaw), fz = Math.cos(me.yaw);
+      seats.forEach(function (s) { if (s.slot && s.slot.by) return; var dx = s.x - me.x, dz = s.z - me.z, d = Math.hypot(dx, dz); if (d < bd && (dx * fx + dz * fz) / (d || 1) > 0.15) { bd = d; best = s; } });
+      return best;
+    }
+    // 앉기와 일어서기: 앉으면 눈높이가 내려가고 책상 쪽을 본다. 걷는 키를 누르면 일어선다.
+    function sitToggle() {
+      if (!me.on) return;
+      if (me.sit) { if (me.sit.slot && me.sit.slot.by === me) me.sit.slot.by = null; me.sit = null; }
+      else if (me.seat && me.sitK <= 0 && !(me.seat.slot && me.seat.slot.by)) { me.sit = me.seatAt = me.seat; if (me.seat.slot) me.seat.slot.by = me; me.from = { x: me.x, z: me.z }; me.vx = me.vz = 0; }
+      if (handlers.onSeat) handlers.onSeat(me.sit ? 'sit' : me.seat ? 'can' : null);
+    }
+    var viewer = { x: 0, z: 0, on: false };      // 1인칭으로 걷는 사람의 위치 (자리에 있는 부원이 쳐다보는 데 쓴다)
     var guideLine = null, foxDisc = [{ x: fox.position.x, z: fox.position.z, r: 0.34 }];
     function typing() { var a = document.activeElement; return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable); }
     var KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', ShiftLeft: 'run', ShiftRight: 'run' };   // e.code 라서 한글 입력 상태에서도 된다
@@ -861,6 +898,7 @@
       if (!me.on || typing() || e.ctrlKey || e.altKey || e.metaKey) return;
       if (KEYS[e.code]) { me.keys[KEYS[e.code]] = 1; e.preventDefault(); }
       else if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); if (!e.repeat && me.near && handlers.onInspect) handlers.onInspect(me.near); }
+      else if (e.code === 'KeyF' || e.code === 'KeyC') { e.preventDefault(); if (!e.repeat) sitToggle(); }
     });
     root.addEventListener('keyup', function (e) { if (KEYS[e.code]) delete me.keys[KEYS[e.code]]; });
     root.addEventListener('blur', function () { me.keys = {}; });
@@ -873,9 +911,10 @@
     function look(dx, dy, k) { me.yaw -= dx * k; me.pitch = Math.max(-1.15, Math.min(1.0, me.pitch - dy * k)); }
     function walkMode(on) {
       on = !!on; if (on === me.on) return;
-      me.on = on; me.keys = {}; me.stick.x = me.stick.y = 0; me.vx = me.vz = 0; me.near = null; clearGuide();
+      if (me.sit && me.sit.slot && me.sit.slot.by === me) me.sit.slot.by = null;
+      me.on = on; me.keys = {}; me.stick.x = me.stick.y = 0; me.vx = me.vz = 0; me.near = null; me.seat = me.sit = null; me.sitK = 0; clearGuide(); if (handlers.onSeat) handlers.onSeat(null);
       if (on) {
-        me.x = 2.7; me.z = -5.4; me.yaw = -0.55; me.pitch = -0.06;   // 앞문으로 들어와 교실이 한눈에 보이는 자리
+        me.x = 2.6; me.z = ROOM.z0 + 0.62; me.yaw = -0.55; me.pitch = -0.06;   // 앞문으로 들어와 교실이 한눈에 보이는 자리
         sim.block(me, foxDisc); selected.length && setActive([]); lockMouse();
       } else { if (document.pointerLockElement === renderer.domElement) document.exitPointerLock(); if (!routeOn) overview(); }
       if (handlers.onNear) handlers.onNear(null);
@@ -900,7 +939,7 @@
       var best = null, bs = 9, fx = Math.sin(me.yaw), fz = Math.cos(me.yaw);
       Object.keys(zones).forEach(function (id) {
         var z = zones[id], b = z.bounds, px, pz;
-        if (z.isWall) { px = z.def.x; pz = ROOM.z1 - 0.1; } else { px = Math.max(b.x0, Math.min(b.x1, me.x)); pz = Math.max(b.z0, Math.min(b.z1, me.z)); }
+        if (z.isWall) { px = z.def.x; pz = z.wall.z; } else { px = Math.max(b.x0, Math.min(b.x1, me.x)); pz = Math.max(b.z0, Math.min(b.z1, me.z)); }
         var d = Math.hypot(px - me.x, pz - me.z), cx = (z.isWall ? px : (px + z.center.x) / 2) - me.x, cz = (z.isWall ? pz : (pz + z.center.z) / 2) - me.z, face = (cx * fx + cz * fz) / (Math.hypot(cx, cz) || 1);
         if (d > (z.isWall ? 1.7 : 1.5) || face < 0.4) return;
         if (d - face * 0.6 < bs) { bs = d - face * 0.6; best = id; }
@@ -914,18 +953,29 @@
         me.yaw += ((K.tl ? 1 : 0) - (K.tr ? 1 : 0)) * 2.1 * dt;
         var fx = Math.sin(me.yaw), fz = Math.cos(me.yaw), wx = (fx * f - fz * s) * run, wz = (fz * f + fx * s) * run, a = 1 - Math.exp(-dt * 10);
         me.vx += (wx - me.vx) * a; me.vz += (wz - me.vz) * a;
-        var ox = me.x, oz = me.z; me.x += me.vx * dt; me.z += me.vz * dt; sim.block(me, foxDisc);
-        me.bob += Math.hypot(me.x - ox, me.z - oz);
+        if (me.sit && n > 0.3) sitToggle();                                  // 걸으려 하면 일어선다
+        me.sitK = Math.max(0, Math.min(1, me.sitK + (me.sit ? dt : -dt) / 0.6));
+        if (me.sitK > 0) {
+          var se = me.sitK * me.sitK * (3 - 2 * me.sitK), st = me.seatAt; me.vx = me.vz = 0;
+          me.x = me.from.x + (st.x - me.from.x) * se; me.z = me.from.z + (st.z - me.from.z) * se;
+          if (me.sit && me.sitK < 1) { var dy = Math.atan2(Math.sin(st.yaw - me.yaw), Math.cos(st.yaw - me.yaw)); me.yaw += dy * Math.min(1, dt * 6); me.pitch += (-0.16 - me.pitch) * Math.min(1, dt * 4); }
+        } else {
+          var ox = me.x, oz = me.z; me.x += me.vx * dt; me.z += me.vz * dt; sim.block(me, foxDisc);
+          me.bob += Math.hypot(me.x - ox, me.z - oz);
+        }
         if (t - me.look > 0.12 || t < me.look) {
-          me.look = t; var near = nearZone();
+          me.look = t; var near = me.sit ? me.sit.zone : nearZone();       // 앉아 있으면 고개를 돌려도 앉은 자리의 부스
           if (near !== me.near) { me.near = near; if (handlers.onNear) handlers.onNear(near); }
+          var seat = me.sit || me.sitK > 0 ? me.seat : nearSeat();
+          if (seat !== me.seat) { me.seat = seat; if (handlers.onSeat) handlers.onSeat(me.sit ? 'sit' : seat ? 'can' : null); }
           if (me.guide) { if (near === me.guide.id || Math.hypot(me.x - me.guide.slot.x, me.z - me.guide.slot.z) < 0.7) clearGuide(); else if (Math.hypot(me.x - me.guide.x, me.z - me.guide.z) > 0.35) drawGuide(); }
         }
       }
       ceiling.visible = me.k > 0.05;
       if (me.k <= 0) { if (camera.fov !== 32) { camera.fov = 32; camera.near = 0.6; camera.far = 120; camera.updateProjectionMatrix(); } return; }
       var e = me.k * me.k * (3 - 2 * me.k), speed = Math.min(1, Math.hypot(me.vx, me.vz) / 1.2);
-      eyeP.set(me.x, EYE + (CALM ? 0 : Math.sin(me.bob * 9.2) * 0.014 * speed), me.z);
+      var sk = me.sitK * me.sitK * (3 - 2 * me.sitK);
+      eyeP.set(me.x, EYE + (SIT_EYE - EYE) * sk + (CALM ? 0 : Math.sin(me.bob * 9.2) * 0.014 * speed + Math.sin(t * 1.5) * 0.0025), me.z);
       eyeE.set(me.pitch, me.yaw + Math.PI, 0); eyeQ.setFromEuler(eyeE);
       camera.position.lerp(eyeP, e); camera.quaternion.slerp(eyeQ, e);
       camera.fov = 32 + ((camera.aspect < 1 ? 74 : 60) - 32) * e; camera.near = 0.6 + (0.06 - 0.6) * e; camera.far = 120 - 80 * e; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
@@ -1046,8 +1096,9 @@
       setActive(ids);
       var info = centerOf(ids);
       if (info.allWall) {
-        // 뒷벽 전시는 칠판 쪽에서 뒤를 돌아보는 방향으로
-        setGoal({ target: new THREE.Vector3(info.c.x, 1.2, info.c.z - 0.4), theta: Math.PI, phi: 1.2, radius: 7.5 + info.span * 1.1 });
+        // 칠판 전시는 뒤에서 칠판을 보는 방향, 뒷벽 전시는 칠판 쪽에서 뒤를 돌아보는 방향으로
+        var fr = zones[ids[0]].wall.f;
+        setGoal({ target: new THREE.Vector3(info.c.x, fr > 0 ? 1.45 : 1.2, info.c.z + fr * 0.4), theta: fr > 0 ? 0 : Math.PI, phi: 1.2, radius: (fr > 0 ? 6.4 : 7.5) + info.span * 1.1 });
       } else {
         setGoal({ target: new THREE.Vector3(info.c.x, 0.7, info.c.z), theta: -info.c.x * 0.07, phi: 0.9, radius: 12.5 + info.span * 1.3 });
       }
@@ -1075,14 +1126,25 @@
 
     function showRoute(on, stops) {
       routeOn = !!on;
-      if (routeOn) buildRoute(stops || [{ id: 'info' }, { id: 'A' }, { id: 'B' }, { id: 'C' }, { id: 'D' }, { id: 'check' }]);
+      stops = stops || [{ id: 'info' }, { id: 'A' }, { id: 'B' }, { id: 'C' }, { id: 'D' }, { id: 'check' }];
+      routeIds = {}; stops.forEach(function (q) { routeIds[q.id] = 1; });
+      if (routeOn) buildRoute(stops);
       routeDots.visible = routeOn; walker.visible = routeOn; walkerMan.out = !routeOn; walkerDraw.set(0, walkerMan, 0); walkerDraw.flush(1);
       if (routeLine) routeLine.visible = routeOn;
       routeLabels.forEach(function (l) { l.el.hidden = !routeOn; });
-      if (routeOn) { routeT = 0; setActive([]);
-        // 안내 창이 넓은 화면에서는 위, 휴대폰에서는 아래에 뜨므로 지도를 그 반대쪽으로 옮긴다
-        if (container.clientWidth <= 900) setGoal({ target: new THREE.Vector3(0, 0.4, 3.6), theta: 0, phi: 0.3, radius: fitRadius() * 1.3 });
-        else setGoal({ target: new THREE.Vector3(0, 0.4, -2.2), theta: 0, phi: 0.3, radius: fitRadius() * 1.42 }); }
+      if (routeOn) { routeT = 0; setActive([]); }
+    }
+    // 동선 안내 창이 가리지 않는 자리(위 top px, 아래 bottom px 를 뺀 곳)에 칠판 전시부터 뒷벽까지 다 들어오게 맞춘다
+    function frameRoute(top, bottom) {
+      var w = container.clientWidth, h = container.clientHeight, PHI = 0.3, TY = 0.4, k = Math.tan(16 * Math.PI / 180), sn = Math.sin(PHI), cs = Math.cos(PHI);
+      if (!w || !h || !routeOn) return;
+      var n1 = 1 - 2 * (top + 10) / h, n2 = 1 - 2 * Math.max(0.55 * h, h - bottom - 6) / h;            // 화면 위아래 위치 (-1 ~ 1)
+      // 위쪽 끝(칠판에 붙인 전시의 이름표)과 아래쪽 끝(뒷벽 바닥)이 그 높이에 오는 거리 r 과 바라보는 곳 tz 를 구한다
+      function row(y, z, n) { n *= k; return [cs - n * sn, -n, -(y - TY) * sn + z * cs - n * ((y - TY) * cs + z * sn)]; }
+      var A = row(2.7, ROOM.z0, n1), B = row(0, ROOM.z1 + 0.15, n2), det = A[0] * B[1] - A[1] * B[0], tz = (A[2] * B[1] - A[1] * B[2]) / det, r = (A[0] * B[2] - A[2] * B[0]) / det;
+      var wide = (ROOM.x1 + 0.35) / (k * w / h * 0.97) + 5.6 * sn;                                    // 폭이 좁으면 더 멀리서 보고, 위쪽 끝에 맞춘다
+      if (!(r > wide)) { r = wide; tz = (A[2] - A[1] * r) / A[0]; }
+      setGoal({ target: new THREE.Vector3(0, TY, tz), theta: 0, phi: PHI, radius: r });
     }
 
     // ---------- 그리기 ----------
@@ -1159,7 +1221,7 @@
       }
       var raging = foxRage > 0;
       var foxScale = raging ? 4.2 : 1.25;
-      var foxTurn = raging ? Math.atan2(camera.position.x - fox.position.x, camera.position.z - fox.position.z) : 1.2;
+      var foxTurn = raging ? Math.atan2(camera.position.x - fox.position.x, camera.position.z - fox.position.z) : FOX_YAW;
       fox.scale.setScalar(fox.scale.x + (foxScale - fox.scale.x) * Math.min(1, dt * 6));
       fox.rotation.y += (foxTurn - fox.rotation.y) * Math.min(1, dt * 7);
       if (raging) fox.userData.eyeMat.color.setHSL(0, 1, 0.45 + 0.12 * Math.sin(t * 9));   // 빨간 눈이 두근거리듯 빛남
@@ -1190,6 +1252,7 @@
       }
 
       if (room) room.tick(camera.position);
+      if (folk) { viewer.on = me.k > 0.5; viewer.x = me.x; viewer.z = me.z; folk.tick(t, viewer); }
       renderer.render(scene, camera);
 
       // 이름표 위치
@@ -1225,10 +1288,14 @@
         var x0 = l.sx - l.w / 2 - gap, x1 = l.sx + l.w / 2 + gap, y0 = l.sy + dy - l.h / 2 - gap, y1 = l.sy + dy + l.h / 2 + gap;
         return !placed.some(function (r) { return x0 < r[2] && x1 > r[0] && y0 < r[3] && y1 > r[1]; });
       }
+      // 관람 동선을 볼 때는 번호가 먼저다. 들르는 곳의 이름표만 번호를 피해 놓고, 나머지와 휴대폰처럼 좁은 화면에서는 점만 남긴다 (이름은 안내 창 목록에 번호와 함께 있다)
+      var dots = routeOn && container.clientWidth < 560;
+      if (routeOn) routeLabels.forEach(function (l) { if (!l.off) placed.push([l.sx - 13, l.sy - 13, l.sx + 13, l.sy + 13]); });
       list.forEach(function (l) {
+        if (dots || (routeOn && l.zoneId && !routeIds[l.zoneId])) { l.dyGoal = 0; l.el.classList.add('mini'); return; }
         var was = l.el.classList.contains('mini'), step = l.h * 0.62, spot = null;
         // 지금 자리를 먼저 살펴서, 이름표가 이리저리 튀지 않게 한다
-        [l.dyGoal, 0, -step, step, -step * 1.9, step * 1.9].some(function (dy) { if (free(l, dy, was ? 5 : 1)) { spot = dy; return true; } return false; });
+        [l.dyGoal, 0, -step, step, -step * 1.9, step * 1.9].concat(routeOn ? [-step * 2.6, step * 2.6] : []).some(function (dy) { if (free(l, dy, was ? 5 : 1)) { spot = dy; return true; } return false; });
         if (spot !== null && l.dyGoal !== 0 && free(l, 0, 5)) spot = 0;
         l.dyGoal = spot === null ? 0 : spot;
         l.el.classList.toggle('mini', spot === null);
@@ -1250,7 +1317,7 @@
 
     return {
       setPart: setPart, focus: focus, highlight: highlight, overview: overview, topView: topView, entranceView: entranceView,
-      refresh: refresh, setCrowd: setCrowd, poke: function () { lastPoke = performance.now(); },
+      refresh: refresh, setCrowd: setCrowd, showStaff: showStaff, poke: function () { lastPoke = performance.now(); },
       setStatus: function (m) { marks = m || {}; refreshLabels(); },
       foxRage: function (seconds) {
         if (foxRage > 0) return;
@@ -1264,7 +1331,7 @@
       },
       crowdInfo: function () { return { count: crowdCount, opacity: crowdOpacity }; },
       spotOf: function (id) { return fixedSpot({ id: id }); }, buildPath: function (stops) { return routePoints(stops).pts; },
-      isReal: REAL, showRoute: showRoute, isRouteOn: function () { return routeOn; },
+      isReal: REAL, sit: sitToggle, seats: seats, showRoute: showRoute, frameRoute: frameRoute, isRouteOn: function () { return routeOn; },
       clear: function () { if (me.on) clearGuide(); setActive([]); },
       walk: walkMode, isWalking: function () { return me.on; }, me: me, sim: sim,
       stick: function (x, y) { me.stick.x = x; me.stick.y = y; },
@@ -1274,7 +1341,7 @@
       zoneTitle: zoneTitle, zoneIds: function () { return Object.keys(zones); },
       colorOf: function (id) { return zones[id] ? zones[id].color.css : '#999'; },
       resize: resize,
-      debug: { renderer: renderer, scene: scene, camera: camera, isLowQuality: function () { return lowQuality; } }
+      debug: { renderer: renderer, scene: scene, camera: camera, folk: folk, isLowQuality: function () { return lowQuality; } }
     };
   }
 
