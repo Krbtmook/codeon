@@ -896,12 +896,25 @@
     addTarget({ id: 'tablet', kind: 'booth', x: TABLET.x, y: 1.38, z: TABLET.z + 0.05, hx: 0.15, hy: 0.20, hz: 0.06, reach: 2.4 });
     addTarget({ id: 'fox', kind: 'fox', x: FOX_AT.x, y: 0.95, z: FOX_AT.z, hx: 0.34, hy: 0.55, hz: 0.30, reach: 2.8 });
     var doors = (room && room.doors) || {};
-    Object.keys(doors).forEach(function (id) { var d = doors[id]; addTarget({ id: id, kind: 'door', door: d, x: d.x, y: d.y, z: d.zc, hx: 0.05, hy: d.h / 2, hz: d.w / 2, reach: 2.4 }); var hit = box(0.12, d.h, d.w, hitMat, d.x, d.y, d.zc, scene, false); hit.userData.door = id; hitMeshes.push(hit); });
+    Object.keys(doors).forEach(function (id) { var d = doors[id]; d.max = Math.min(1.92, Math.acos(Math.max(-1, Math.min(1, (ROOM.z0 + 0.09 - d.pivot.position.z) / d.w)))); addTarget({ id: id, kind: 'door', door: d, x: d.x, y: d.y, z: d.zc, hx: 0.05, hy: d.h / 2, hz: d.w / 2, reach: 2.4 }); d.leaf = addTarget({ id: id, kind: 'door', door: d, off: true, x: d.pivot.position.x + d.w * 0.47, y: d.y, z: d.pivot.position.z - d.w * 0.17, hx: d.w * 0.47, hy: d.h / 2, hz: d.w * 0.18, reach: 2.4 }); var hit = box(0.12, d.h, d.w, hitMat, d.x, d.y, d.zc, scene, false); hit.userData.door = id; hitMeshes.push(hit); });
     function toggleDoor(id) { var d = doors[id]; if (!d) return; d.goal = d.goal ? 0 : 1; aimed = null; me.look = 0; if (handlers.onDoor) handlers.onDoor(d.goal); }
-    function doorTick(dt) { Object.keys(doors).forEach(function (id) { var d = doors[id]; if (d.open === d.goal) return; d.open += Math.sign(d.goal - d.open) * Math.min(Math.abs(d.goal - d.open), dt / 0.9); d.pivot.rotation.y = -1.92 * d.open * d.open * (3 - 2 * d.open); }); }
+    // 문은 앞(교실 쪽)으로 열린다. 문이 지나갈 자리에 서 있으면 한 걸음 물러나게 하고, 그동안 문은 기다린다
+    function doorTick(dt) {
+      Object.keys(doors).forEach(function (id) {
+        var d = doors[id]; if (d.open === d.goal) return;
+        var dir = d.goal > d.open ? 1 : -1, at = d.pivot.rotation.y, rx = me.x - d.pivot.position.x, rz = me.z - d.pivot.position.z, r = Math.hypot(rx, rz) || 1, ahead = (Math.atan2(rx, rz) - at) * dir, wide = Math.asin(Math.min(1, 0.24 / r));
+        if (me.on && !me.sit && r < d.w + 0.24 && ahead > -wide && (dir > 0 ? at + ahead < d.max + wide : ahead < at + wide)) {
+          var step = Math.min(d.w + 0.25 - r, dt * 2.6); me.x += rx / r * step; me.z += rz / r * step;
+          if (ahead < wide + 0.12 && (d.wait = (d.wait || 0) + dt) < 0.8) return;
+        }
+        d.open += dir * Math.min(Math.abs(d.goal - d.open), dt / 0.9); if (d.open === d.goal) d.wait = 0;
+        d.pivot.rotation.y = d.max * d.open * d.open * (3 - 2 * d.open); d.leaf.off = d.open < 0.5;
+      });
+    }
     function aimAt() {
       var best = null, bt = 99, dir = eyeTo.set(Math.sin(me.yaw) * Math.cos(me.pitch), Math.sin(me.pitch), Math.cos(me.yaw) * Math.cos(me.pitch)), o = eyeAt.set(me.x, EYE + (SIT_EYE - EYE) * me.sitK, me.z);
       targets.forEach(function (q) {
+        if (q.off) return;
         var t0 = 0, t1 = 9, ok = true;
         [['x', q.hx], ['y', q.hy], ['z', q.hz]].forEach(function (k) {
           var v = dir[k[0]], c = q[k[0]] - o[k[0]], h = k[1] + 0.03; if (Math.abs(v) < 1e-6) { if (Math.abs(c) > h) ok = false; return; }
