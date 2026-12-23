@@ -334,9 +334,14 @@ button { cursor: pointer; }
   45% { transform: translate(-7px, -4px); } 60% { transform: translate(6px, 5px); } 80% { transform: translate(-3px, 2px); }
 }
 .composer.locked input, .composer.locked button { opacity: 0.5; }
+/* 노려보는 동안 화면 가장자리가 어두워진다 */
+.stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.45s ease; background: radial-gradient(75% 70% at 50% 46%, rgba(20, 8, 4, 0) 30%, rgba(20, 8, 4, 0.72) 100%); }
+.stage.gloom::after { opacity: 1; }
+.map-labels { transition: opacity 0.3s ease; }
 
 /* ---------- 포토부스 사진 틀 ---------- */
-.frame-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.9rem; max-width: 44rem; }
+.frame-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 0.8rem; max-width: 52rem; }
+.frame-group { grid-column: 1 / -1; margin: 0.5rem 0 0; font-size: 1rem; } .frame-group span { font-weight: 600; font-size: 0.86rem; color: var(--ink-3); }
 .frame { border: 1.5px solid var(--line); background: #fff; border-radius: 14px; padding: 0.5rem 0.5rem 0.6rem; display: grid; gap: 0.4rem; text-align: center; font-weight: 700; font-size: 0.9rem; }
 .frame:hover { border-color: var(--fox); }
 .frame img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 8px; display: block; background: var(--soft); }

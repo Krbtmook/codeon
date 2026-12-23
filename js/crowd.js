@@ -129,11 +129,13 @@
       }
       else if (z.kind === 'info') { [0, -0.66, 0.66].forEach(function (d, i) { add(c.x + d, c.z - 0.66, i ? 1 : 0, c); }); box(c.x, c.z + 0.535, 0.22, 0.22); }
       else if (z.kind === 'check') { [0, -0.66, 0.66].forEach(function (d, i) { add(c.x + d, c.z - 0.66, i ? 1 : 0, c); }); box(c.x, c.z + 0.535, 0.22, 0.22); }
-      else if (z.kind === 'photo') {            // 촬영 태블릿 앞(뒷벽 쪽)에 서서 찍고, 그 전에 왼쪽 벽 테이블에서 머리띠를 고른다. 담당 부원은 뒷벽 쪽 프린터 책상 앞에 서서 찍는 사람을 본다
+      else if (z.kind === 'photo') {            // 촬영 태블릿 앞(뒷벽 쪽)에 서서 찍고, 그 전에 왼쪽 벽 테이블에서 머리띠를 고른다. 담당 부원은 뒷벽 쪽 노트북 책상 뒤에 앉아 찍는 사람을 본다
         var tb = prop.tablet || { x: c.x - 1.6, z: c.z - 1 }, pd = by[z.seats[0]], hb = by[z.seats[2]];
         [[0, 1.62], [-0.55, 1.92], [0.55, 1.92]].forEach(function (p, i) { add(tb.x + p[0], tb.z + p[1], i ? 1 : 0, tb); });
         if (hb) add(hb.x + 0.66, hb.z - 0.12, 0.4, { x: hb.x, z: hb.z - 0.12 });
-        var px = pd.x - 0.22, pz = pd.z - 0.7; staff.photo = { x: px, z: pz, yaw: Math.atan2(tb.x - px, tb.z + 1.5 - pz) }; discs.push({ x: px, z: pz, r: 0.22 });
+        var lp = by[z.seats[1]], ch = lp && DIR[lp.chair];
+        if (ch) staff.photo = { x: lp.x + ch[0] * 0.535, z: lp.z + ch[1] * 0.535, yaw: Math.atan2(-ch[0], -ch[1]), sit: true };      // 노트북 책상 뒤의 의자에 앉는다
+        else { var px = pd.x - 0.22, pz = pd.z - 0.7; staff.photo = { x: px, z: pz, yaw: Math.atan2(tb.x - px, tb.z + 1.5 - pz) }; discs.push({ x: px, z: pz, r: 0.22 }); }
       }
     });
     seatLater.forEach(function (q) { q.list.push(q.s); });            // 설 자리 뒤에 붙인다 (안내선과 투어는 첫 자리를 쓴다)

@@ -132,13 +132,13 @@
   var WAY = window.CODEON_MAP.WAY;    // 통로와 복도의 위치 (map3d.js 에서 정함)
   var turn = 0;                       // 추천할 때마다 1씩 늘려서, 다음 사람에게는 다른 팀을 추천한다
   /*
-   * 동선 만들기. 들르는 곳은 입구와 도장 확인을 포함해 4~9곳이다. (포토부스를 넣어 달라고 하면 10곳)
+   * 동선 만들기. 들르는 곳은 입구와 도장 확인을 포함해 4~9곳이다. (도장 완성 동선에 포토부스를 넣으면 7곳)
    *   fast  (4곳): 입구 → 체험 1팀 → 진로 1분야 → 도장 확인                         (붐빌 때)
    *   basic (6곳): 입구 → 체험 2팀 → 진로 1분야 → 도장 확인 → 전시 1팀               (보통일 때)
    *   full  (9곳): 입구 → 체험 3팀 → 진로 2분야 → 도장 확인 → 전시 2팀               (여유로울 때, 골고루)
-   *   stamp (9곳): 입구 → 체험 4팀 → 진로 3분야 → 도장 확인                         (도장 5개를 모두 모으는 길)
+   *   stamp (6곳): 입구 → 체험 4팀 → 도장 확인                                      (도장 4개를 모두 모으는 길. 진로 전시에는 도장이 없다)
    * 팀은 차례대로 돌아가며 추천한다. 관리자가 "대기 있음"으로 표시한 곳은 뒤로 미루고, "잠시 중단"은 뺀다.
-   * 포토부스 티켓은 도장 5개를 모아야 받을 수 있으므로, 포토부스는 도장 완성 동선 뒤에만 붙인다.
+   * 포토부스 티켓은 도장을 다 모아야 받을 수 있으므로, 포토부스는 도장 완성 동선 뒤에만 붙인다.
    * want 로 조건을 줄 수 있다 (챗봇 질문에서 뽑아 냄):
    *   teams 꼭 넣을 팀 / fields 꼭 넣을 진로 분야 / tag 주제 / photo, wall, career 넣기 / size 들르는 곳 수 / minutes 남은 시간 / kind
    *
@@ -148,7 +148,7 @@
    *        → (고른 경우) 포토부스 → 오른쪽 뒷문
    *   오른쪽 통로는 넓어서(약 3m) 올라가는 줄(WAY.up)과 내려오는 줄(WAY.right)을 나눠 쓴다.
    */
-  var ROUTE_SIZE = { fast: 4, basic: 6, full: 9, stamp: 9 }, MIN_STOPS = 4, MAX_STOPS = 9;
+  var ROUTE_SIZE = { fast: 4, basic: 6, full: 9, stamp: 6 }, MIN_STOPS = 4, MAX_STOPS = 9;
   var PCS = ['pc1', 'pc2', 'pc3', 'pc4'];   // 오른쪽 통로를 내려가며 만나는 순서
   var LOOP = ['A', 'B', 'D', 'C'];          // 체험 ㅁ자를 한 방향으로 도는 순서 (칠판 쪽 → 창가 쪽 → 뒷벽 쪽 → 복도 쪽)
   // 받침이 있으면 을, 없으면 를
@@ -188,8 +188,7 @@
     function freeFirst(list) { return list.filter(function (z) { return zoneStatus(z) !== 'busy'; }).concat(list.filter(function (z) { return zoneStatus(z) === 'busy'; })); }
     var exps = freeFirst(rotate(expZones, v));
     var walls = rotate(WALLS.map(function (w) { return 'ex' + w; }), v);
-    // 도장 완성 동선은 줄이 없는 분야를 앞에서부터 고른다
-    var pcs = freeFirst(rotate(PCS.filter(open), base === 'stamp' ? 0 : v));
+    var pcs = freeFirst(rotate(PCS.filter(open), v));
 
     // 1) 질문에서 콕 집은 팀과 진로 분야
     (want.teams || []).forEach(function (id) {
@@ -213,7 +212,7 @@
     var order;
     if (base === 'fast') order = [exps[0], pcs[0], exps[1]];
     else if (base === 'basic') order = [exps[0], exps[1], pcs[0], walls[0], exps[2], exps[3]];
-    else if (base === 'stamp') order = exps.concat(pcs.slice(0, 3));
+    else if (base === 'stamp') order = exps.concat(want.size ? pcs.concat(walls) : []);      // 도장은 체험 부스에서만 찍는다. 곳 수를 더 달라고 했을 때만 다른 전시로 채운다
     else order = [exps[0], exps[1], exps[2], pcs[0], pcs[1], walls[0], walls[1], exps[3]];
     // 기본 동선에서 진로 전시나 전시를 이미 골랐으면, 같은 종류를 하나 더 채우지 않는다
     if (base === 'basic') {
@@ -251,18 +250,18 @@
       else if (z.kind === 'info') { steps.push('입구 · 도장판 받기'); short.push('입구'); }
       else { steps.push('도장 확인 · 보상 고르기'); short.push('도장 확인'); }
     });
-    if (photo) { applied.unshift('포토부스'); notes.push('포토부스 티켓은 도장 5개를 다 모아야 고를 수 있어서, 도장을 먼저 모으고 마지막에 들러요.'); }
+    if (photo) { applied.unshift('포토부스'); notes.push('포토부스 티켓은 도장 ' + DATA.stamp.slots + '개를 다 모아야 고를 수 있어서, 도장을 먼저 모으고 마지막에 들러요.'); }
     else if (want.photo) notes.push('포토부스는 지금 잠시 멈췄어요.');
     if (want.minutes && minutes > want.minutes) notes.push('그래도 약 ' + Math.round(minutes) + '분이 걸려요. 급하면 앞에서부터 갈 수 있는 만큼만 가 보세요.');
     var names = stopped.filter(function (z, i, a) { return a.indexOf(z) === i; }).map(function (z) { var t = teamOfZone(z); return t ? t.name : bot.careerById[bot.zoneById[z].field].name; });
     if (names.length) notes.push('잠시 멈춘 곳은 뺐어요: ' + names.join(', ') + '.');
-    if (base === 'stamp' && (exp.length < 4 || car.length < 3)) notes.push('멈춘 부스가 있어서 지금은 도장 5개를 다 모으기 어려워요. 다시 열리면 이어서 받으세요.');
+    if (base === 'stamp' && exp.length < DATA.stamp.slots) notes.push('멈춘 부스가 있어서 지금은 도장 ' + DATA.stamp.slots + '개를 다 모으기 어려워요. 다시 열리면 이어서 받으세요.');
     var reason;
     if (want.minutes) reason = (minutes > want.minutes ? '시간이 짧아서 가장 빠른 길로 짰어요.' : want.minutes + '분 안에 돌 수 있게 짰어요.') + (applied.length ? ' ' + eul(applied.join(', ')) + ' 넣었어요.' : '');
-    else if (custom) reason = applied.length ? eul(applied.join(', ')) + ' 넣어서 짰어요.' : (base === 'fast' ? '빨리 돌 수 있게 짧게 짰어요.' : base === 'stamp' ? '도장 5개를 모두 모을 수 있게 짰어요.' : '요청에 맞춰 짰어요.');
+    else if (custom) reason = applied.length ? eul(applied.join(', ')) + ' 넣어서 짰어요.' : (base === 'fast' ? '빨리 돌 수 있게 짧게 짰어요.' : base === 'stamp' ? '도장 ' + DATA.stamp.slots + '개를 모두 모을 수 있게 짰어요.' : '요청에 맞춰 짰어요.');
     else if (base === 'full') reason = '사람이 적어서 ' + DATA.showPlace + ' 전시, 체험, 진로 전시를 골고루 즐길 수 있어요.';
     else if (base === 'basic') reason = '체험 2팀과 진로 전시, ' + DATA.showPlace + ' 전시를 하나씩 들러요.';
-    else if (base === 'stamp') reason = '체험 4팀과 진로 전시 3분야를 돌아 도장 5개를 모두 모아요.';
+    else if (base === 'stamp') reason = '체험 4팀을 돌아 도장 ' + DATA.stamp.slots + '개를 모두 모아요. 진로 전시는 도장이 없으니 시간이 남으면 들러 보세요.';
     else reason = '붐빌 때는 체험 팀과 진로 전시를 하나씩만 들르고 나가요.';
     return { kind: custom ? 'custom' : base, base: base, custom: custom, variant: v, title: custom ? '맞춤 동선' : ROUTE_NAME[base],
       level: c.level, levelLabel: c.label, visitors: c.visitors, recommended: ROUTE_KIND[c.level],
@@ -280,6 +279,7 @@
     else if (want.minutes) { /* 남은 시간으로 이미 정함 */ }
     else if (/빨리|빠르|금방|짧|급해|시간.{0,6}없|시간.{0,4}얼마|곧\s*가야|종\s*치기|후딱/.test(text)) want.kind = 'fast';
     else if (/전부|모두|다\s*(돌|보|즐)|많이|골고루|여유|천천히/.test(text)) want.kind = 'full';
+    text = text.replace(/(도장|스탬프)\s*(을|를)?\s*[1-9]\s*(개|칸)/g, '$1');              // "도장 4개 모으는 동선"의 4개는 들르는 곳 수가 아니다
     var num = text.match(/([4-9])\s*(곳|군데|개|번)/), word = text.match(/(네|다섯|여섯|일곱|여덟|아홉)\s*(곳|군데)/);
     if (num) want.size = Number(num[1]);
     else if (word) want.size = { '네': 4, '다섯': 5, '여섯': 6, '일곱': 7, '여덟': 8, '아홉': 9 }[word[1]];
@@ -419,7 +419,7 @@
       else if (a.type === 'overview') { hideDetail(); map.overview(); }
       else if (a.type === 'route') { hideDetail(); setRoute(true, pendingPlan); pendingPlan = null; }
       else if (a.type === 'tour') startTour();
-      else if (a.type === 'frames') openSheet('photo');
+      else if (a.type === 'frames') { openSheet('photo'); if (a.id) openFrame(a.id); }
       else if (a.type === 'guide') openHowto();
     });
   }
@@ -554,7 +554,7 @@
       var c = bot.careerById[z.field];
       html = '<div class="kind">진로 전시 · PC ' + c.pc + '</div><h3>' + esc(c.name) + '</h3>' +
         '<p>' + esc(c.goal) + '</p><dl><dt>체험 방법</dt><dd>' + esc(c.how) + '</dd><dt>자리</dt><dd>' + seats + (A.confirmed ? '' : ' (임시 배정)') + '</dd>' +
-        '<dt>도장</dt><dd>4가지 중 3가지 이상 체험하면 ⑤번 칸</dd></dl>';
+        '<dt>도장</dt><dd>진로 전시는 도장이 없어요</dd></dl>';
     } else {
       html = '<div class="kind">' + KIND_LABEL[z.kind] + '</div><h3>' + esc(z.name) + '</h3><p>' + esc(z.desc) + '</p><dl><dt>자리</dt><dd>' + seats + '</dd></dl>' +
         (z.kind === 'photo' && (DATA.photoFrames || []).length ? '<div class="row"><button type="button" class="btn small" data-open-frames>사진 틀 ' + DATA.photoFrames.length + '종 보기</button></div>' : '');
@@ -583,7 +583,7 @@
     state.routePlan = plan;
     map.showRoute(true, plan.stops);
     // 세 가지 동선을 나란히 보여 주고 고르게 한다. 지금 혼잡도에 맞는 것에 "추천" 표시가 붙는다.
-    var WHEN = { fast: '붐빌 때 · 체험 1 + 진로 1', basic: '보통일 때 · 체험 2 + 진로 1 + 전시 1', full: '여유로울 때 · 체험 3 + 진로 2 + 전시 2', stamp: '도장 5개 · 체험 4 + 진로 3' };
+    var WHEN = { fast: '붐빌 때 · 체험 1 + 진로 1', basic: '보통일 때 · 체험 2 + 진로 1 + 전시 1', full: '여유로울 때 · 체험 3 + 진로 2 + 전시 2', stamp: '도장 ' + DATA.stamp.slots + '개 · 체험 4' };
     var cards = ['fast', 'basic', 'full', 'stamp'].map(function (k) {
       var p = k === plan.kind ? plan : routePlan(k, plan.variant);
       return '<button type="button" class="route-card" data-route="' + k + '" aria-pressed="' + (k === plan.kind) + '">' +
@@ -671,7 +671,7 @@
       var t = bot.teamAt(id, state.part);
       if (t) steps.push({ ids: [id], text: t.name + ' · ' + t.topic });
     });
-    steps.push({ ids: ['pc1', 'pc2', 'pc3', 'pc4'], text: '진로 전시 · 4가지 중 3가지 이상 체험하면 도장' });
+    steps.push({ ids: ['pc1', 'pc2', 'pc3', 'pc4'], text: '진로 전시 · 4가지 분야를 자유롭게 체험' });
     steps.push({ ids: ['check'], text: '출구 확인 · 도장을 확인받고 보상을 골라요' });
     steps.push({ ids: ['photo'], text: '포토부스 · 티켓이 있으면 네 컷 사진' });
     return steps;
@@ -718,31 +718,31 @@
       return '<h3>' + esc(e.title) + ' · ' + esc(e.club) + ' 부스</h3>' +
         '<dl class="facts"><dt>일시</dt><dd>' + e.dateText + ' ' + e.timeText + '</dd><dt>장소</dt><dd>' + e.place + '</dd><dt>대상</dt><dd>' + e.target + '</dd>' +
         '<dt>운영</dt><dd>1부 ' + DATA.parts[0].time + ' · 2부 ' + DATA.parts[1].time + ' (2교시 쉬는 시간에 체험 팀 교대)</dd></dl>' +
-        '<h3>이렇게 둘러보세요</h3><ol class="flow"><li>입구에서 도장판 받기</li><li>' + DATA.showPlace + ' 전시 구경</li><li>체험형 부스 4곳 체험</li><li>진로 전시 3가지 이상 체험</li><li>출구에서 보상 고르기</li></ol>' +
+        '<h3>이렇게 둘러보세요</h3><ol class="flow"><li>입구에서 도장판 받기</li><li>' + DATA.showPlace + ' 전시 구경</li><li>체험형 부스 4곳 체험</li><li>진로 전시 자유롭게 체험</li><li>출구에서 보상 고르기</li></ol>' +
         '<h3>' + esc(e.club) + ' 동아리</h3><p>' + esc(e.club) + '(' + esc(e.clubEn) + ')은 코딩 동아리예요. 부원 ' + e.members + '명이 팀을 나눠 직접 만든 프로젝트 12개를 이번 발표회에 가지고 나왔어요. 체험형 8팀은 직접 해 볼 수 있고, 전시형 4팀은 ' + DATA.showPlace + '에서 볼 수 있어요.</p>';
     }
     if (id === 'exp') return '<p>직접 해 볼 수 있는 8팀이에요. 1부와 2부에 4팀씩 운영하고, 체험하면 담당자가 도장을 찍어 줘요. 카드를 누르면 지도에서 자리를 보여 줘요.</p>' + teamCards('exp');
     if (id === 'exh') return '<p>' + DATA.showPlace + '에 계속 전시하는 4팀이에요. 전시형은 도장이 없어요. 카드를 누르면 지도에서 자리를 보여 줘요.</p>' + teamCards('exh');
     if (id === 'career') {
-      return '<p>컴퓨터와 소프트웨어 분야 진로 4가지를 직접 체험하는 전시예요. 3가지 이상 체험하면 도장판 ⑤번 칸에 도장을 받아요.</p><div class="team-grid">' +
+      return '<p>컴퓨터와 소프트웨어 분야 진로 4가지를 직접 체험하는 전시예요. 도장은 없으니 관심 있는 분야를 자유롭게 골라 보세요.</p><div class="team-grid">' +
         DATA.career.map(function (c) {
           return '<button type="button" class="team-card" data-field="' + c.id + '" style="--accent:' + window.CODEON_MAP.COLORS.career.css + '"><span class="name">PC ' + c.pc + ' · ' + esc(c.name) + '</span><span class="topic">' + esc(c.goal) + '</span><span class="desc">' + esc(c.how) + '</span></button>';
         }).join('') + '</div>';
     }
     if (id === 'stamp') {
       return '<p>도장판의 칸 ' + s.slots + '개를 모두 채워 출구로 오세요.</p><div class="stamp-board">' +
-        [1, 2, 3, 4].map(function (n) { return '<div class="stamp-slot"><span><b>' + n + '</b>체험형 부스</span></div>'; }).join('') +
-        '<div class="stamp-slot"><span><b>5</b>진로 전시</span></div></div>' +
+        [1, 2, 3, 4].slice(0, s.slots).map(function (n) { return '<div class="stamp-slot"><span><b>' + n + '</b>체험형 부스</span></div>'; }).join('') + '</div>' +
         '<h3>도장 받는 법</h3><ul class="rule-list">' + s.rules.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' +
         '<h3>다 모으면</h3><p>' + esc(s.reward) + ' ' + esc(s.snackNote) + '</p>';
     }
     if (id === 'photo') {
       var z = bot.zoneById.photo;
-      return '<p>' + esc(z.desc) + '</p><h3>이용 순서</h3><ol class="flow"><li>도장 5개 모으기</li><li>출구에서 포토부스 티켓 고르기</li><li>' + z.seats.join('·') + '번 책상 옆 포토부스에서 촬영</li><li>인화한 사진은 나중에 받기</li></ol>' +
+      return '<p>' + esc(z.desc) + '</p><h3>이용 순서</h3><ol class="flow"><li>도장 ' + DATA.stamp.slots + '개 모으기</li><li>출구에서 포토부스 티켓 고르기</li><li>' + z.seats.join('·') + '번 책상 옆 포토부스에서 촬영</li><li>인화한 사진은 나중에 받기</li></ol>' +
         '<p>포토부스에서는 도장을 찍지 않아요.</p><p><button type="button" class="btn" data-zone="photo">지도에서 포토부스 보기</button></p>' +
-        ((DATA.photoFrames || []).length ? '<h3>사진 틀</h3><p>네 컷 사진은 아래 틀 중 하나에 담겨요. 누르면 크게 볼 수 있어요.</p><div class="frame-grid">' +
-          DATA.photoFrames.map(function (f) {
-            return '<button type="button" class="frame" data-frame="' + f.id + '"><img src="' + esc(f.file) + '" alt="' + esc(f.name) + ' 사진 틀" loading="lazy"><span>' + esc(f.name) + '</span></button>';
+        ((DATA.photoFrames || []).length ? '<h3>사진 틀</h3><p>네 컷 사진은 아래 ' + DATA.photoFrames.length + '가지 틀 중 하나에 담겨요. 누르면 크게 볼 수 있어요.</p><div class="frame-grid">' +
+          DATA.photoFrames.map(function (f, i, all) {
+            var head = f.group && (!i || all[i - 1].group !== f.group) ? '<h4 class="frame-group">' + esc(f.group) + ' <span>' + all.filter(function (q) { return q.group === f.group; }).length + '가지</span></h4>' : '';
+            return head + '<button type="button" class="frame" data-frame="' + f.id + '"><img src="' + esc(f.file) + '" alt="' + esc(f.name) + ' 사진 틀" loading="lazy"><span>' + esc(f.name) + '</span></button>';
           }).join('') + '</div>' : '');
     }
     return '';
@@ -783,8 +783,8 @@
     if (zb) { closeSheet(); setRoute(false); map.focus([zb.dataset.zone]); showDetail(zb.dataset.zone); }
   });
 
-  // ---------- 숨은 기능: 3D 여우가 커져서 화면 앞까지 다가와 노려본다 ----------
-  var SCARE_MS = 4000, scaring = false;
+  // ---------- 숨은 기능: 여우가 교탁 밑에 숨었다가 커다랗게 솟아올라 노려보고, 하품을 하고 일하러 돌아간다 ----------
+  var SCARE_MS = window.CODEON_FOX.SECONDS * 1000, scaring = false;
   function foxScare() {
     if (scaring) return;
     scaring = true;
@@ -796,11 +796,14 @@
     q.placeholder = '여우가 지켜보고 있어요...';
     composer.classList.add('locked');
     stopTour(); hideDetail(); setRoute(false);
-    // 지도 속 여우가 커지고, 카메라가 여우 얼굴 앞으로 다가간다
-    map.foxRage(SCARE_MS / 1000);
-    if (!calm) { $('app').classList.add('shaking'); setTimeout(function () { $('app').classList.remove('shaking'); }, 600); }
+    // 장면 번호: 1 숨기, 2 솟아오르기, 3 교탁을 쾅 짚고 노려보기, 4 풀리기, 5 하품, 6 돌아가기, 7 끝
+    map.foxRage(SCARE_MS / 1000, function (n) {
+      if (n === 1) $('stage').classList.add('gloom');
+      if (n === 4) $('stage').classList.remove('gloom');
+      if (n === 3 && !calm) { $('app').classList.add('shaking'); setTimeout(function () { $('app').classList.remove('shaking'); }, 600); }
+    });
     setTimeout(function () {
-      scaring = false;
+      scaring = false; $('stage').classList.remove('gloom');
       busy = false; q.disabled = false; button.disabled = false; q.placeholder = oldHint;
       composer.classList.remove('locked');
     }, SCARE_MS);

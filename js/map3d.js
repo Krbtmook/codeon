@@ -387,19 +387,16 @@
     // 포토부스: 촬영 태블릿 거치대(뒷벽 쪽을 향함), 뒷벽 쪽 책상 위의 인화기와 노트북, 왼쪽 벽의 머리띠 테이블. 태블릿과 뒷벽 사이가 찍는 자리다
     (function () {
       var z = zones.photo; if (!z) return;
-      var d = z.desks[0], lap = z.desks[1], hb = z.desks[2], tx = TABLET.x, tz = TABLET.z, vis = REAL ? junk : z.group;
+      var d = z.desks[0], hb = z.desks[2], tx = TABLET.x, tz = TABLET.z, vis = REAL ? junk : z.group;
       ['photo-stand', 'photo-printer', 'photo-bands'].forEach(function (k) { put(k, z.group); });
-      if (REAL && lap) room.addScreen(z.group, lap.x, 0.74, lap.z - 0.03, Math.PI, z.color.css);
       box(0.18, 0.06, 0.13, mat(0xF2F1ED), d.x, DESK.h + 0.03, d.z, vis);
-      box(0.13, 0.02, 0.1, mat(0xC9CCD0), d.x, DESK.h + 0.012, d.z - 0.1, vis);
-      if (lap) { box(0.36, 0.02, 0.25, darkMat, lap.x, DESK.h + 0.012, lap.z, vis); box(0.36, 0.25, 0.02, darkMat, lap.x, DESK.h + 0.145, lap.z + 0.125, vis); }
+      box(0.13, 0.02, 0.1, mat(0xC9CCD0), d.x, DESK.h + 0.012, d.z + 0.1, vis);
       if (hb) [-0.28, 0, 0.28].forEach(function (k, i) {      // 머리띠
         var band = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.008, 6, 16, Math.PI), mat([0xC9453F, 0x3C8A5A, 0x7A5A35][i])); band.position.set(hb.x, DESK.h + 0.03, hb.z + k); band.rotation.y = Math.PI / 2; vis.add(band); });
-      box(0.42, 0.05, 0.42, legMat, tx, 0.025, tz, vis);
-      box(0.05, 1.2, 0.05, legMat, tx, 0.62, tz, vis);
-      box(0.32, 0.46, 0.04, darkMat, tx, 1.3, tz, vis);
-      var face = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.4), decal(new THREE.MeshBasicMaterial({ color: 0xF2811D })));
-      face.position.set(tx, 1.3, tz + 0.023); vis.add(face);
+      [[0.16, 0.02, 0.01], [0.014, 1.36, 0.68]].forEach(function (q) { var rod = new THREE.Mesh(new THREE.CylinderGeometry(q[0], q[0], q[1], 24), legMat); rod.position.set(tx, q[2], tz); rod.castShadow = true; vis.add(rod); });
+      box(0.222, 0.308, 0.012, darkMat, tx, 1.38, tz + 0.05, vis);
+      var face = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.284), decal(new THREE.MeshBasicMaterial({ color: 0xF2811D })));
+      face.position.set(tx, 1.38, tz + 0.058); vis.add(face);
       grow(z, tx - 0.75, tx + 0.75, tz - 0.25, tz + 2.25);
       var hit = box(1.5, 1.6, 2.4, hitMat, tx, 0.8, tz + 1.0, scene, false);
       hit.userData.zoneId = 'photo'; hitMeshes.push(hit);
@@ -469,7 +466,7 @@
         var hd = PLAN.hosts[id];           // ㅁ자 안쪽 의자에 앉아 바깥을 본다
         person(hd.x, hd.z, z.color.accent, z.group, false, hd.yaw);
       } else if (z.kind === 'photo') {
-        var ps = PLAN.staff.photo; z.staff = person(ps.x, ps.z, z.color.accent, z.group, true, ps.yaw);
+        var ps = PLAN.staff.photo; z.staff = person(ps.x, ps.z, z.color.accent, z.group, !ps.sit, ps.yaw);
       } else if (z.seat) {
         z.staff = person(z.seat.x, z.seat.z, z.color.accent, z.group, false, Math.PI);
       } else if (!REAL) {            // 실사풍에서는 진로 전시 자리에 방문자가 와서 앉았다가 일어난다 (crowd.js)
@@ -543,42 +540,10 @@
     })();
 
     // ---------- 여우 마스코트 ----------
-    var fox = new THREE.Group();
-    (function () {
-      var orange = mat(0xF2811D), cream = mat(0xFFF1DC), brown = mat(0x6B3A1E);
-      function part(geo, m, x, y, z, sx, sy, sz) {
-        var o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx || 1, sy || 1, sz || 1); o.castShadow = true; fox.add(o); return o;
-      }
-      var sph = new THREE.SphereGeometry(1, 20, 16), cone = new THREE.ConeGeometry(1, 1, 12);
-      part(sph, orange, 0, 0.36, 0, 0.26, 0.32, 0.24);                 // 몸
-      part(sph, cream, 0, 0.32, 0.14, 0.16, 0.2, 0.12);                // 배
-      part(sph, orange, 0, 0.82, 0.03, 0.27, 0.24, 0.24);              // 머리
-      part(sph, cream, 0, 0.75, 0.2, 0.15, 0.11, 0.1);                 // 주둥이
-      part(sph, brown, 0, 0.78, 0.3, 0.035, 0.03, 0.03);               // 코
-      var eyeMat = new THREE.MeshBasicMaterial({ color: 0x6B3A1E });   // 화나면 빨갛게 빛남
-      var eyeL = part(sph, eyeMat, -0.1, 0.87, 0.24, 0.025, 0.035, 0.02);   // 눈
-      var eyeR = part(sph, eyeMat, 0.1, 0.87, 0.24, 0.025, 0.035, 0.02);
-      // 화난 눈썹과 이빨 (평소에는 숨김)
-      var angry = new THREE.Group();
-      var browGeo = new THREE.BoxGeometry(0.13, 0.03, 0.03), dark = new THREE.MeshBasicMaterial({ color: 0x2A150C });
-      var b1 = new THREE.Mesh(browGeo, dark); b1.position.set(-0.11, 0.945, 0.245); b1.rotation.z = -0.55; angry.add(b1);
-      var b2 = new THREE.Mesh(browGeo, dark); b2.position.set(0.11, 0.945, 0.245); b2.rotation.z = 0.55; angry.add(b2);
-      var mouth = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.045, 0.02), new THREE.MeshBasicMaterial({ color: 0x3A0D12 })); mouth.position.set(0, 0.705, 0.292); angry.add(mouth);
-      var toothGeo = new THREE.ConeGeometry(0.014, 0.036, 4), white = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      [-0.06, -0.03, 0, 0.03, 0.06].forEach(function (tx) { var tooth = new THREE.Mesh(toothGeo, white); tooth.position.set(tx, 0.712, 0.305); tooth.rotation.x = Math.PI; angry.add(tooth); });
-      angry.visible = false; fox.add(angry);
-      fox.userData.eyeMat = eyeMat; fox.userData.eyes = [eyeL, eyeR]; fox.userData.angry = angry;
-      part(cone, orange, -0.16, 1.08, 0.02, 0.09, 0.22, 0.07);         // 귀
-      part(cone, orange, 0.16, 1.08, 0.02, 0.09, 0.22, 0.07);
-      var tail = part(sph, orange, 0.26, 0.3, -0.2, 0.12, 0.26, 0.12); tail.rotation.z = -0.9; tail.rotation.x = -0.5;
-      var tip = part(sph, cream, 0.4, 0.44, -0.29, 0.08, 0.11, 0.08); tip.rotation.z = -0.9;
-      fox.userData.tail = tail;
-    })();
-    if (XMAS) { var foxHat = santaHat(1.35); foxHat.position.set(0.02, 1.03, 0.02); fox.add(foxHat); }
-    var FOX_YAW = 0.35;
-    fox.position.set(TEACHER.x + 0.42, 0, TEACHER.z - 0.78); fox.rotation.y = FOX_YAW; fox.scale.setScalar(1.25);   // 교탁 뒤에서 교실을 본다
-    scene.add(fox);
-    var foxHit = box(0.8, 1.5, 0.8, hitMat, fox.position.x, 0.75, fox.position.z, scene, false);
+    // 교탁 뒤에서 노트북으로 코딩하는 여우. 형태와 움직임은 fox.js 가 맡는다
+    var FOX_AT = { x: TEACHER.x, z: TEACHER.z - 0.51, yaw: 0 }, foxy = root.CODEON_FOX.create(THREE, { hat: XMAS }), fox = foxy.group;
+    fox.position.set(FOX_AT.x, 0, FOX_AT.z); scene.add(fox);
+    var foxHit = box(0.95, 1.75, 0.8, hitMat, fox.position.x, 0.88, fox.position.z, scene, false);
     foxHit.userData.fox = true; hitMeshes.push(foxHit);
 
     // ---------- 관람 동선 ----------
@@ -788,7 +753,7 @@
     });
     var fixed = [
       [REAL ? new THREE.Vector3(-2.35, 2.42, ROOM.z0 + 0.1) : new THREE.Vector3(0, 2.75, ROOM.z0 + 0.1), '칠판'],
-      [new THREE.Vector3(TEACHER.x, 1.35, TEACHER.z), '교탁'],
+      [new THREE.Vector3(TEACHER.x, 0.42, TEACHER.z + 0.3), '교탁'],
       [new THREE.Vector3(TV.x, 2.95, TV.z), 'TV'],
       [new THREE.Vector3(ROOM.x1 - 0.2, 2.55, DOOR_Z.in), '입구'],
       [new THREE.Vector3(ROOM.x1 - 0.2, 2.55, DOOR_Z.out), '출구']
@@ -891,7 +856,7 @@
       if (handlers.onSeat) handlers.onSeat(me.sit ? 'sit' : me.seat ? 'can' : null);
     }
     var viewer = { x: 0, z: 0, on: false };      // 1인칭으로 걷는 사람의 위치 (자리에 있는 부원이 쳐다보는 데 쓴다)
-    var guideLine = null, foxDisc = [{ x: fox.position.x, z: fox.position.z, r: 0.34 }];
+    var guideLine = null, foxDisc = [{ x: FOX_AT.x, z: FOX_AT.z, r: 0.34 }];
     function typing() { var a = document.activeElement; return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable); }
     var KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', ShiftLeft: 'run', ShiftRight: 'run' };   // e.code 라서 한글 입력 상태에서도 된다
     root.addEventListener('keydown', function (e) {
@@ -1059,10 +1024,10 @@
       if (me.on && !me.locked && !me.noLock && e.pointerType === 'mouse') { lockMouse(); return; }   // 화면을 누르면 다시 마우스로 둘러본다
       var u = pick(e);
       if (!u) { if (handlers.onSelect) handlers.onSelect(null); return; }
-      if (u.fox) { foxJump = 1; if (handlers.onFox) handlers.onFox(); return; }
+      if (u.fox) { foxy.hello(); if (handlers.onFox) handlers.onFox(); return; }
       if (handlers.onSelect) handlers.onSelect(u.zoneId);
     }
-    var foxJump = 0, foxRage = 0, rageBack = null;   // foxRage: 여우가 커져서 카메라를 노려보는 남은 시간(초)
+    var rageBack = null;                             // 여우의 숨은 기능이 끝나면 돌아갈 화면
 
     // ---------- 강조 ----------
     var selected = [];
@@ -1207,24 +1172,7 @@
         });
       }
       people.forEach(function (p) { p.g.position.y = Math.abs(Math.sin(t * 1.4 + p.phase)) * 0.025; });
-      fox.userData.tail.rotation.x = -0.5 + Math.sin(t * 3) * 0.25;
-      if (foxJump > 0) { foxJump = Math.max(0, foxJump - dt * 1.8); fox.position.y = Math.sin((1 - foxJump) * Math.PI) * 0.5; }
-      // 숨은 기능: 여우가 커지면서 카메라 쪽을 노려본다. 끝나면 원래 크기와 원래 화면으로 돌아간다.
-      if (foxRage > 0) {
-        foxRage = Math.max(0, foxRage - dt);
-        if (foxRage === 0) {
-          fox.userData.angry.visible = false;
-          fox.userData.eyeMat.color.set(0x6B3A1E);
-          fox.userData.eyes.forEach(function (e) { e.scale.set(0.025, 0.035, 0.02); });
-          if (rageBack) { setGoal(rageBack); rageBack = null; }
-        }
-      }
-      var raging = foxRage > 0;
-      var foxScale = raging ? 4.2 : 1.25;
-      var foxTurn = raging ? Math.atan2(camera.position.x - fox.position.x, camera.position.z - fox.position.z) : FOX_YAW;
-      fox.scale.setScalar(fox.scale.x + (foxScale - fox.scale.x) * Math.min(1, dt * 6));
-      fox.rotation.y += (foxTurn - fox.rotation.y) * Math.min(1, dt * 7);
-      if (raging) fox.userData.eyeMat.color.setHSL(0, 1, 0.45 + 0.12 * Math.sin(t * 9));   // 빨간 눈이 두근거리듯 빛남
+      foxy.update(dt, t, camera.position, FOX_AT, lowQuality ? 0 : Math.max(0, Math.min(1, (10.5 - camera.position.distanceTo(fox.position)) / 3)));
 
       if (routeOn && routeCurve) {
         routeT += dt;
@@ -1319,15 +1267,19 @@
       setPart: setPart, focus: focus, highlight: highlight, overview: overview, topView: topView, entranceView: entranceView,
       refresh: refresh, setCrowd: setCrowd, showStaff: showStaff, poke: function () { lastPoke = performance.now(); },
       setStatus: function (m) { marks = m || {}; refreshLabels(); },
-      foxRage: function (seconds) {
-        if (foxRage > 0) return;
-        foxRage = seconds;
-        fox.userData.angry.visible = true;
-        fox.userData.eyes.forEach(function (e) { e.scale.set(0.034, 0.03, 0.02); });
-        // 지금 화면을 기억해 두고, 여우 얼굴 바로 앞으로 다가간다
+      // 숨은 기능: 교탁 밑에 숨었다가 커다랗게 솟아올라 노려보고, 하품을 하고 돌아간다. 장면이 바뀔 때마다 onBeat(번호)를 부른다
+      foxRage: function (seconds, onBeat) {
+        function look(y, z, phi, r) { if (!me.on) setGoal({ target: new THREE.Vector3(FOX_AT.x + 0.08, y, FOX_AT.z + z), theta: 0.22, phi: phi, radius: r * Math.max(1, 1.05 / (camera.aspect || 1.6)) }); }
+        if (!foxy.rage(seconds, function (n) {
+          if (n === 2) look(2.0, 0.35, 1.40, 6.2);
+          if (n === 3) look(2.22, 0.5, 1.42, 5.7);
+          if (n === 6) look(1.22, 0.2, 1.30, 4.3);
+          if (n === 7) { labelLayer.style.opacity = ''; if (rageBack) { if (!me.on) setGoal(rageBack); rageBack = null; } }
+          if (onBeat) onBeat(n);
+        })) return;
+        // 지금 화면을 기억해 두고, 교탁 앞으로 다가간다
         rageBack = { target: goal.target.clone(), theta: goal.theta, phi: goal.phi, radius: goal.radius };
-        setActive([]);
-        setGoal({ target: new THREE.Vector3(fox.position.x + 0.6, 3.1, fox.position.z + 0.4), theta: 0.95, phi: 1.33, radius: 6.2 });
+        setActive([]); labelLayer.style.opacity = '0'; look(1.15, 0.25, 1.33, 4.2);
       },
       crowdInfo: function () { return { count: crowdCount, opacity: crowdOpacity }; },
       spotOf: function (id) { return fixedSpot({ id: id }); }, buildPath: function (stops) { return routePoints(stops).pts; },
@@ -1341,7 +1293,7 @@
       zoneTitle: zoneTitle, zoneIds: function () { return Object.keys(zones); },
       colorOf: function (id) { return zones[id] ? zones[id].color.css : '#999'; },
       resize: resize,
-      debug: { renderer: renderer, scene: scene, camera: camera, folk: folk, isLowQuality: function () { return lowQuality; } }
+      debug: { renderer: renderer, scene: scene, camera: camera, folk: folk, fox: foxy, isLowQuality: function () { return lowQuality; } }
     };
   }
 

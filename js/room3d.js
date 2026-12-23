@@ -211,10 +211,33 @@
       var m = new THREE.Mesh(new THREE.PlaneGeometry(0.325, 0.205), screenFor(css)); m.position.set(0, 0.1275, -0.1265); m.rotation.x = -16 * Math.PI / 180; h.add(m);
     }
     addScreen(groups.teacher, PROP.teacher.x, 0.86, PROP.teacher.z - 0.02, Math.PI, '#3F7FCB');
-    var tab = new THREE.Mesh(new THREE.PlaneGeometry(0.31, 0.445), flat({ map: canvasTex(THREE, 320, 460, function (g, w, h) {
-      g.fillStyle = '#FFF1E2'; g.fillRect(0, 0, w, h); g.fillStyle = '#F2811D'; g.font = '400 50px Jua, Pretendard, sans-serif'; g.textAlign = 'center'; g.fillText('네 컷 사진', w / 2, 66);
-      [0, 1, 2, 3].forEach(function (i) { g.fillStyle = ['#F9CBA2', '#CFE3D0', '#CFDDF2', '#F6D5D0'][i]; g.fillRect(34 + (i % 2) * 130, 96 + (i >> 1) * 130, 122, 122); }); g.fillStyle = '#F2811D'; g.beginPath(); g.arc(w / 2, 406, 30, 0, 7); g.fill(); }) }));
-    tab.position.set(PROP.tablet.x, 1.328, PROP.tablet.z + 0.024); tab.rotation.x = 8 * Math.PI / 180; groups['photo-stand'].add(tab);
+// 촬영 태블릿의 화면: 네 컷 사진을 찍는 중 (미리보기, 카운트다운, 찍은 컷, 셔터)
+    var tab = new THREE.Mesh(new THREE.PlaneGeometry(0.2075, 0.2935), flat({ map: canvasTex(THREE, 724, 1024, function (g, w, h) {
+      function rr(x, y, ww, hh, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + ww, y, x + ww, y + hh, r); g.arcTo(x + ww, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + ww, y, r); g.closePath(); }
+      // 미리보기 속 교실과 사람 둘 (초점이 살짝 나간 것처럼)
+      function view(x, y, ww, hh, r, pose, soft) {
+        g.save(); rr(x, y, ww, hh, r); g.clip(); var k = ww / 640; g.translate(x, y); g.scale(k, k); var H = hh / k, bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#EDEAE2'); bg.addColorStop(0.72, '#DAD6CC'); bg.addColorStop(0.721, '#B9B4A9'); bg.addColorStop(1, '#A7A196'); g.fillStyle = bg; g.fillRect(0, 0, 640, H);
+        g.fillStyle = '#BFCBC3'; g.fillRect(60, H * 0.14, 520, H * 0.34); g.filter = 'blur(' + soft + 'px)';
+        [[214, '#C98B63', '#2B211D', '#3F5D86', -1], [432, '#D9A078', '#3A2A22', '#A8434A', 1]].forEach(function (q, i) {
+          var cx = q[0] + (pose === 1 ? q[4] * -14 : 0), cy = H * 0.52 + (i ? 14 : 0) - (pose === 2 ? 12 : 0);
+          g.fillStyle = q[3]; rr(cx - 98, cy + 92, 196, H, 72); g.fill(); g.fillStyle = q[1]; g.fillRect(cx - 26, cy + 58, 52, 52);
+          g.beginPath(); g.ellipse(cx, cy, 64, 80, 0, 0, 7); g.fill(); g.fillStyle = q[2]; g.beginPath(); g.ellipse(cx, cy - 34, 72, 62, 0, Math.PI, 0); g.fill(); if (i) { g.fillRect(cx - 72, cy - 36, 20, 120); g.fillRect(cx + 52, cy - 36, 20, 120); }
+          g.fillStyle = '#241813'; [-24, 24].forEach(function (e) { g.beginPath(); g.ellipse(cx + e, cy + 4, 7, 8, 0, 0, 7); g.fill(); }); g.strokeStyle = '#7A3A30'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.arc(cx, cy + 22, 24, 0.25, Math.PI - 0.25); g.stroke();
+          if (pose !== 1) { var hx = cx + q[4] * 122; g.strokeStyle = q[1]; g.lineWidth = 27; g.beginPath(); g.moveTo(hx, cy + 200); g.lineTo(hx + q[4] * 6, cy + 74); g.stroke(); g.lineWidth = 13; g.beginPath(); g.moveTo(hx, cy + 66); g.lineTo(hx - 14, cy + 18); g.moveTo(hx + 8, cy + 66); g.lineTo(hx + 24, cy + 20); g.stroke(); g.strokeStyle = q[3]; g.lineWidth = 50; g.lineJoin = 'round'; g.beginPath(); g.moveTo(cx + q[4] * 62, cy + 134); g.lineTo(cx + q[4] * 118, cy + 212); g.lineTo(hx, cy + 176); g.stroke(); }
+          g.strokeStyle = i ? '#7A4A2B' : '#B5312A'; g.lineWidth = 9; g.beginPath(); g.arc(cx, cy - 26, 73, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+          if (i) { [-1, 1].forEach(function (e) { g.beginPath(); g.moveTo(cx + e * 34, cy - 92); g.lineTo(cx + e * 56, cy - 146); g.moveTo(cx + e * 46, cy - 120); g.lineTo(cx + e * 74, cy - 130); g.stroke(); }); }
+          else { g.fillStyle = '#C4312B'; g.beginPath(); g.moveTo(cx - 40, cy - 88); g.quadraticCurveTo(cx + 6, cy - 190, cx + 62, cy - 146); g.lineTo(cx + 40, cy - 88); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + 66, cy - 142, 13, 0, 7); g.fill(); rr(cx - 50, cy - 100, 100, 22, 11); g.fill(); } });
+        g.filter = 'none'; g.restore();
+      }
+      g.fillStyle = '#14171C'; g.fillRect(0, 0, w, h); g.textBaseline = 'middle'; g.fillStyle = '#C9CED6'; g.font = '600 20px Pretendard, sans-serif'; g.textAlign = 'left'; g.fillText('10:42', 34, 30); g.textAlign = 'right'; g.fillText('87%', w - 34, 30);
+      g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '400 42px Jua, Pretendard, sans-serif'; g.fillText('네 컷 사진', w / 2, 78);
+      view(32, 122, w - 64, 566, 26, 0, 1.6);
+      g.strokeStyle = 'rgba(255,255,255,.38)'; g.lineWidth = 1.5; [1, 2].forEach(function (i) { g.beginPath(); g.moveTo(32 + i * (w - 64) / 3, 122); g.lineTo(32 + i * (w - 64) / 3, 688); g.moveTo(32, 122 + i * 566 / 3); g.lineTo(w - 32, 122 + i * 566 / 3); g.stroke(); });
+      g.fillStyle = 'rgba(16,18,24,.52)'; g.beginPath(); g.arc(w / 2, 186, 42, 0, 7); g.fill(); g.strokeStyle = '#F2811D'; g.lineWidth = 7; g.beginPath(); g.arc(w / 2, 186, 42, -Math.PI / 2, Math.PI * 0.75); g.stroke(); g.fillStyle = '#fff'; g.font = '400 50px Jua, Pretendard, sans-serif'; g.fillText('3', w / 2, 190);
+      [0, 1, 2, 3].forEach(function (i) { var x = 32 + i * 167.5; if (i < 2) view(x, 712, 157, 112, 12, i + 1, 2.4); else { rr(x, 712, 157, 112, 12); g.fillStyle = '#242931'; g.fill(); g.fillStyle = i === 2 ? '#F2811D' : '#5A626E'; g.font = '400 40px Jua, Pretendard, sans-serif'; g.fillText(String(i + 1), x + 78, 770); } if (i === 2) { rr(x, 712, 157, 112, 12); g.strokeStyle = '#F2811D'; g.lineWidth = 5; g.stroke(); } });
+      g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.arc(w / 2, 920, 58, 0, 7); g.stroke(); g.fillStyle = '#F2811D'; g.beginPath(); g.arc(w / 2, 920, 46, 0, 7); g.fill();
+      g.fillStyle = '#C9CED6'; g.font = '600 24px Pretendard, sans-serif'; g.fillText('3번째 컷', w / 2 - 210, 920); g.fillText('다시 찍기', w / 2 + 210, 920); }) }));
+    tab.position.set(PROP.tablet.x, 1.38 + 0.0052 * 0.139, PROP.tablet.z + 0.062 + 0.0052 * 0.990); tab.rotation.x = -8 * Math.PI / 180; groups['photo-stand'].add(tab);
 
     return {
       // 그 위치의 책상이 교실을 만들 때 몇 번이었는지 (모형의 이름과 노트북 각도가 이 번호로 되어 있다)

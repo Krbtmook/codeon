@@ -285,7 +285,7 @@
 
       // ---------- 처음 온 사람, 참여 조건, 규칙 ----------
       start_guide: function () {
-        return { html: '이렇게 하면 돼요.<ol class="steps"><li>입구에서 <b>도장판</b>을 1장 받아요.</li><li>초록색 <b>체험 부스</b>를 체험하고 도장을 받아요. (4칸)</li><li>노란색 <b>진로 전시</b>를 3가지 이상 체험하면 마지막 칸을 채워요.</li><li><b>도장 확인</b> 책상에서 포토부스 티켓이나 간식을 골라요.</li></ol>시간이 없으면 몇 분 있는지 알려 주세요. 맞춰서 길을 짜 드릴게요.',
+        return { html: '이렇게 하면 돼요.<ol class="steps"><li>입구에서 <b>도장판</b>을 1장 받아요.</li><li>초록색 <b>체험 부스</b>를 체험하고 도장을 받아요. (4칸)</li><li>노란색 <b>진로 전시</b>도 자유롭게 체험해요. 여기는 도장이 없어요.</li><li><b>도장 확인</b> 책상에서 포토부스 티켓이나 간식을 골라요.</li></ol>시간이 없으면 몇 분 있는지 알려 주세요. 맞춰서 길을 짜 드릴게요.',
           chips: ['시간이 5분밖에 없어', '동선 추천해줘', '체험 부스 뭐 있어?'], actions: [{ type: 'highlight', ids: ['info', 'A', 'B', 'C', 'D'].concat(zonesOfKind('career')).concat(['check']) }] };
       },
       beginner: function () {
@@ -309,9 +309,11 @@
       touch_ok: function () {
         return { html: '초록색 <b>체험형</b> 부스와 노란색 <b>진로 전시</b>는 직접 해 보는 곳이에요. 담당 부원의 안내에 따라 만져 주세요. 파란색 <b>' + DATA.showPlace + ' 전시</b>는 눈으로 봐 주세요.', chips: ['체험 부스 뭐 있어?', '전시 뭐 있어?'], actions: [{ type: 'highlight', ids: ['A', 'B', 'C', 'D'].concat(zonesOfKind('career')) }] };
       },
-      stamp_how: function () {
-        return { html: '도장판에는 칸이 <b>' + DATA.stamp.slots + '개</b> 있어요.<ul>' + DATA.stamp.rules.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>',
-          chips: ['도장 다 모으면 뭐 줘?', '도장판 어디서 받아?'], actions: [{ type: 'highlight', ids: ['info', 'A', 'B', 'C', 'D'].concat(zonesOfKind('career')) }] };
+      stamp_how: function (ctx) {
+        // 진로 전시를 콕 집어 물었으면 그 답부터 한다
+        var lead = ctx && (ctx.field || /진로/.test(ctx.text || '')) ? '<b>진로 전시는 도장이 없어요.</b> 도장은 체험형 부스에서만 찍어 줘요. ' : '';
+        return { html: lead + '도장판에는 칸이 <b>' + DATA.stamp.slots + '개</b> 있어요.<ul>' + DATA.stamp.rules.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>',
+          chips: ['도장 다 모으면 뭐 줘?', '도장판 어디서 받아?'], actions: [{ type: 'highlight', ids: ['info', 'A', 'B', 'C', 'D'] }] };
       },
       reward: function () {
         return { html: esc(DATA.stamp.reward) + ' 포토부스를 고르면 티켓을 받아요. ' + esc(DATA.stamp.snackNote),
@@ -319,17 +321,21 @@
       },
       photo: function (ctx) {
         var z = zoneById.photo, frames = DATA.photoFrames || [];
-        var frameText = frames.length ? ' 사진 틀은 ' + frames.map(function (f) { return esc(f.name); }).join(', ') + ' ' + frames.length + '가지예요.' : '';
+        var frameText = frames.length ? ' 사진 틀은 ' + frames.slice(0, 3).map(function (f) { return esc(f.name); }).join(', ') + (frames.length > 3 ? ' 등 ' : ' ') + frames.length + '가지예요.' : '';
         // 틀·프레임·테마를 물었으면 사진 틀을 바로 보여 준다
         if (frames.length && /틀|프레임|테마|템플릿|배경/.test(ctx.text || '')) {
-          return { html: '포토부스 사진 틀은 ' + frames.length + '가지예요: ' + frames.map(function (f) { return '<b>' + esc(f.name) + '</b>'; }).join(', ') + '. 화면에 띄워 드릴게요.',
+          // "진저브레드 틀 보여줘"처럼 이름을 말했으면 그 틀을 크게 띄운다
+          var said = (ctx.text || '').replace(/\s/g, ''), hit = frames.filter(function (f) { return said.indexOf(f.name.replace(/\s/g, '')) !== -1; })[0];
+          if (hit) return { html: '<b>' + esc(hit.name) + '</b> 틀을 크게 띄워 드릴게요. 이전, 다음 단추로 다른 틀도 볼 수 있어요.', chips: ['사진 틀 보여줘', '포토부스 어떻게 해?'], actions: [{ type: 'frames', id: hit.id }] };
+          var groups = []; frames.forEach(function (f) { if (groups.indexOf(f.group) < 0) groups.push(f.group); });
+          return { html: '포토부스 사진 틀은 모두 ' + frames.length + '가지예요. 화면에 띄워 드릴게요.<ul>' + groups.map(function (k) { return '<li>' + (k ? '<b>' + esc(k) + '</b>: ' : '') + frames.filter(function (f) { return f.group === k; }).map(function (f) { return esc(f.name); }).join(', ') + '</li>'; }).join('') + '</ul>',
             chips: ['포토부스 어떻게 해?', '도장 다 모으면 뭐 줘?'], actions: [{ type: 'frames' }] };
         }
-        return { html: '<b>포토부스</b>는 ' + seatWhere(z) + '에 있어요. ' + esc(z.desc) + frameText + statusText('photo') + ' 도장 5개를 다 모아야 티켓을 고를 수 있어요.',
+        return { html: '<b>포토부스</b>는 ' + seatWhere(z) + '에 있어요. ' + esc(z.desc) + frameText + statusText('photo') + ' 도장 ' + DATA.stamp.slots + '개를 다 모아야 티켓을 고를 수 있어요.',
           chips: frames.length ? ['사진 틀 보여줘', '포토부스까지 가는 동선'] : ['도장 다 모으면 뭐 줘?', '도장 어떻게 받아?'], actions: [{ type: 'focus', ids: ['photo'] }] };
       },
       career: function () {
-        return { html: '<b>진로 관련 전시</b>는 오른쪽 줄 노란색 자리에 있어요. 4가지 분야 중 3가지 이상 체험하면 도장판 ⑤번 칸에 도장을 받아요.<ul>' +
+        return { html: '<b>진로 관련 전시</b>는 오른쪽 줄 노란색 자리에 있어요. 4가지 분야를 자유롭게 체험할 수 있고, <b>도장은 없어요.</b><ul>' +
           DATA.career.map(function (c) { return '<li><button class="inline-link" data-field="' + c.id + '">PC ' + c.pc + ' · ' + esc(c.name) + '</button></li>'; }).join('') + '</ul>',
           chips: ['AI 보안 뭐야?', '웹 개발 뭐야?'], actions: [{ type: 'focus', ids: zonesOfKind('career') }] };
       },
@@ -337,7 +343,7 @@
         if (!ctx.field) return HANDLERS.career(ctx);
         var c = ctx.field, z = DATA.zones.filter(function (zz) { return zz.field === c.id; })[0];
         return { html: '<div class="card"><div class="card-title">진로 전시 PC ' + c.pc + ' · ' + esc(c.name) + '</div><p><b>목표</b> ' + esc(c.goal) + '</p><p><b>체험 방법</b> ' + esc(c.how) + '</p></div>' +
-          (z ? '<p>자리는 ' + seatWhere(z) + '예요.' + statusText(z.id) + tempNote + '</p>' : ''),
+          (z ? '<p>자리는 ' + seatWhere(z) + '예요.' + statusText(z.id) + tempNote + ' 진로 전시는 도장이 없어요.</p>' : ''),
           chips: ['진로 전시가 뭐야?', '도장 어떻게 받아?'], actions: z ? [{ type: 'focus', ids: [z.id] }] : [] };
       },
       where_entrance: function () {
@@ -354,7 +360,7 @@
         // 동선은 app.js 가 만든다. 질문에 나온 팀·주제·문장을 함께 넘겨서 조건에 맞게 짜게 한다.
         var plan = options.getRoutePlan ? options.getRoutePlan({ teams: (ctx && ctx.teams) || [], fields: (ctx && ctx.fields) || [], tag: ctx && ctx.tag, text: (ctx && ctx.text) || '' }) : null;
         if (!plan) {
-          return { html: '입구에서 도장판을 받고, 체험형 부스와 진로 전시를 돌아 도장을 모은 뒤 출구에서 확인받으면 돼요.',
+          return { html: '입구에서 도장판을 받고, 체험형 부스 4곳을 돌아 도장을 모은 뒤 출구에서 확인받으면 돼요.',
             chips: ['투어 해줘', '도장 어떻게 받아?'], actions: [{ type: 'route' }] };
         }
         var lead = plan.custom
@@ -460,6 +466,8 @@
       else if (/프린터|인화기/.test(q)) res = { html: '사진을 뽑는 <b>프린터</b>는 뒷벽 쪽 ' + seats[0] + '번 책상에 있어요. 사진은 나중에 인화해서 나눠 줘요.', actions: where, chips: ['포토부스 어떻게 해?'], intent: 'photo' };
       else if (/(태블릿|노트북|충전)(보관함|보관소|저장소|충전함)|보관함/.test(q)) res = { html: '칠판 왼쪽 창가에 있는 유리문 보관함 두 대는 <b>태블릿 보관함</b>이에요. 체험하는 곳은 아니니 열지 말아 주세요.', chips: ['체험 부스 뭐 있어?', '전체 지도 보여줘'], intent: 'map_show' };
       else if (/(어디|의자).{0,3}앉|앉아도/.test(q) && !/앉(아있|았|은)/.test(q) && !NLP.classify(raw, model, lexicon, vocabIndex, {}).analysis.entities.length) res = { html: '<b>체험 부스</b>는 ㅁ자 바깥쪽 의자, <b>진로 전시</b>는 노트북 앞 의자에 앉으면 돼요. 안쪽 의자는 부원 자리예요. 자리가 차 있으면 다른 부스를 먼저 봐도 좋아요.', chips: ['지금 줄 없는 부스 어디야?', '체험 부스 뭐 있어?'], actions: [{ type: 'highlight', ids: ['A', 'B', 'C', 'D'].concat(zonesOfKind('career')) }], intent: 'touch_ok' };
+      // 포토부스 사진 틀의 이름을 말했거나, 크리스마스·베이직 틀을 찾을 때
+      else if (/틀|프레임|테마|배경|템플릿/.test(q) && (DATA.photoFrames || []).some(function (f) { return q.indexOf(f.name.replace(/\s/g, '')) !== -1 || (f.group && q.indexOf(f.group) !== -1); })) { res = HANDLERS.photo({ text: raw }); res.intent = 'photo'; }
       return res;
     }
 

@@ -36,7 +36,8 @@
    * 그 평면도에 손으로 표시해 준 배치 사진(12월 23일 오후)을 반영했다:
    *   체험형 4팀은 교실 왼쪽 가운데에 ㅁ자로 모은다 (한 변에 한 팀, 방문자 의자는 바깥에 2개, 부원 의자는 안쪽에 1개)
    *   전시형 4장은 칠판에 붙인다 / 교탁과 태블릿 보관함 2개는 칠판 왼쪽 구역으로
-   *   포토부스는 프린터·노트북 책상을 뒷벽 쪽으로, 머리띠 책상을 왼쪽 벽으로
+   *   포토부스는 프린터·노트북 책상을 뒷벽 쪽으로, 머리띠 책상을 왼쪽 벽으로. 담당 부원은 노트북 책상 뒤(뒷벽 쪽)에 앉고, 프린터와 노트북은 부원 쪽을 본다
+   *   청소도구함과 분리수거함은 뺐다. 비워 둔 왼쪽 뒤 구석이 사진 찍는 자리의 배경이 되므로 휴지통은 노트북 책상 오른쪽으로 옮겼다
    * 번호는 구역끼리 이어지게 1~23번으로 매겼다: 1~2 입구 안내, 3~10 체험, 11~18 진로, 19~20 출구 확인, 21~23 포토부스(21 프린터, 22 노트북, 23 머리띠).
    * 좌표: x = 왼쪽(-) ~ 오른쪽(+), z = 칠판 쪽(-) ~ 뒷벽 쪽(+), 단위 m. 교실 치수는 실측이 아닌 어림값이다.
    * 문은 둘 다 오른쪽 벽에 있다: 입구가 앞, 출구가 뒤.
@@ -63,7 +64,7 @@
     [15, 4.93, 1.574, 'left', 1],  [16, 3.55, 1.574, 'left', 1],
     [17, 4.93, 3.148, 'left', 1],  [18, 3.55, 3.148, 'left', 1],
     [19, 1.41, 3.421, 'none', 0],  [20, 0.43, 3.421, 'none', 0],
-    [21, -2.50, 4.838, 'none', 0], [22, -1.52, 4.838, 'none', 0],        // 포토부스: 프린터, 노트북
+    [21, -2.50, 4.44, 'none', 0],  [22, -1.52, 4.44, 'back', 1],         // 포토부스: 프린터, 노트북 (담당 부원이 뒷벽 쪽 의자에 앉아 교실을 본다)
     [23, -5.50, 3.52, 'none', 0, 1]                                      // 포토부스: 머리띠 테이블 (왼쪽 벽에 붙여 세로로)
   ].map(function (d) { return { n: d[0], x: d[1], z: d[2], chair: d[3], laptop: !!d[4], turn: !!d[5] || d[3] === 'left' || d[3] === 'right' }; });
 
@@ -76,10 +77,8 @@
     { id: 'tv',       name: '75인치 TV',        x: -4.78, z: -4.768, w: 1.68, d: 0.07, h: 0.96, y: 2.26, angle: 35, hang: true },
     { id: 'charge1',  name: '태블릿 보관함 1',   x: -5.36, z: -4.72,  w: 0.60, d: 0.82, h: 1.62, face: 'right' },
     { id: 'charge2',  name: '태블릿 보관함 2',   x: -5.36, z: -3.45,  w: 0.60, d: 0.82, h: 1.62, face: 'right' },
-    { id: 'tablet',   name: '촬영 태블릿',       x: -4.00, z: 2.334,  w: 0.42, d: 0.42, h: 1.52 },
-    { id: 'cleaning', name: '청소도구함',        x: -5.13, z: 5.10,   w: 1.13, d: 0.49, h: 1.82 },
-    { id: 'recycle',  name: '4단 분리수거함',     x: -4.17, z: 5.15,   w: 0.66, d: 0.39, h: 1.13 },
-    { id: 'trash',    name: '일반 휴지통',       x: -3.52, z: 5.15,   w: 0.36, d: 0.36, h: 0.78 }
+    { id: 'tablet',   name: '촬영 태블릿',       x: -4.00, z: 2.334,  w: 0.34, d: 0.34, h: 1.55 },
+    { id: 'trash',    name: '일반 휴지통',       x: -0.80, z: 5.19,   w: 0.36, d: 0.36, h: 0.78 }
   ];
 
   /*
@@ -276,20 +275,30 @@
     '데이터': '데이터'
   };
 
-  /* 포토부스에서 쓰는 사진 틀 (assets/photo 폴더의 그림). 틀을 바꾸려면 그림 파일을 바꾸거나 여기에 줄을 추가하세요. */
+  /* 포토부스에서 쓰는 사진 틀 (assets/photo 폴더의 그림, 2:3 비율). 틀을 바꾸려면 그림 파일을 바꾸거나 여기에 줄을 추가하세요. group 이 같은 것끼리 묶어서 보여 줍니다. */
   var photoFrames = [
-    { id: 'xmas1',  name: '크리스마스 테마 1', file: 'assets/photo/xmas1.jpg' },
-    { id: 'xmas2',  name: '크리스마스 테마 2', file: 'assets/photo/xmas2.jpg' },
-    { id: 'codeon', name: '코드온 테마',       file: 'assets/photo/codeon.jpg' }
+    { id: 'wood', name: '클래식 우드 크리스마스', group: '크리스마스', file: 'assets/photo/wood.jpg' },
+    { id: 'ribbon', name: '레드 리본 크리스마스', group: '크리스마스', file: 'assets/photo/ribbon.jpg' },
+    { id: 'santa-rudolph', name: '산타와 루돌프', group: '크리스마스', file: 'assets/photo/santa-rudolph.jpg' },
+    { id: 'santa', name: '크리스마스 산타', group: '크리스마스', file: 'assets/photo/santa.jpg' },
+    { id: 'snowman', name: '크리스마스 눈사람', group: '크리스마스', file: 'assets/photo/snowman.jpg' },
+    { id: 'mint', name: '크리스마스 민트', group: '크리스마스', file: 'assets/photo/mint.jpg' },
+    { id: 'pink', name: '핑크 크리스마스', group: '크리스마스', file: 'assets/photo/pink.jpg' },
+    { id: 'gingerbread', name: '진저브레드', group: '크리스마스', file: 'assets/photo/gingerbread.jpg' },
+    { id: 'tree', name: '트리 패턴', group: '크리스마스', file: 'assets/photo/tree.jpg' },
+    { id: 'starlight', name: '베이지 별빛', group: '크리스마스', file: 'assets/photo/starlight.jpg' },
+    { id: 'basic-white', name: '베이직 화이트', group: '베이직', file: 'assets/photo/basic-white.jpg' },
+    { id: 'basic-black', name: '베이직 블랙', group: '베이직', file: 'assets/photo/basic-black.jpg' },
+    { id: 'basic-blue', name: '베이직 블루', group: '베이직', file: 'assets/photo/basic-blue.jpg' },
+    { id: 'basic-sage', name: '베이직 세이지', group: '베이직', file: 'assets/photo/basic-sage.jpg' }
   ];
 
   var stamp = {
-    slots: 5,
+    slots: 4,                     // 체험형 부스 한 곳에 한 칸. 진로 전시에는 도장이 없다
     rules: [
       '도장판은 입구에서 1인당 1장 받아요.',
       '① ~ ④번 칸: 체험형 부스를 체험하면 그 부스 담당자가 찍어 줘요.',
-      '⑤번 칸: 진로 전시 4가지 중 3가지 이상 체험하면 찍어 줘요.',
-      '전시형 부스와 포토부스에서는 도장을 찍지 않아요.',
+      '진로 전시, 전시형 부스, 포토부스에서는 도장을 찍지 않아요.',
       '도장판은 잃어버려도 다시 주지 않으니 잘 챙겨 주세요.'
     ],
     reward: '도장을 모두 모아 출구로 가면 학교 동아리 도장을 찍어 주고, 포토부스 티켓과 간식 중 하나를 고를 수 있어요.',
