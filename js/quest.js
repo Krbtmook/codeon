@@ -9,7 +9,7 @@
   'use strict';
   function create(o) {
     var THREE = root.THREE, map = o.map, DATA = o.DATA, CARD = root.CODEON_CARD, SLOTS = DATA.stamp.slots, scene = map.debug.scene, cam = map.debug.camera;
-    var st, busy = false, held = null, anims = [], sayTimer = 0, audio = null, img = new Image(), ready = false;
+    var st, game = false, busy = false, held = null, anims = [], sayTimer = 0, audio = null, img = new Image(), ready = false;
     function fresh() { return { card: false, stamps: [], done: false, reward: '' }; }
     st = fresh();
     img.onload = function () { ready = true; if (st.card) drawCard(); }; img.src = CARD.img;
@@ -18,6 +18,7 @@
     var sub = document.createElement('div'); sub.className = 'walk-say'; sub.hidden = true; sub.setAttribute('role', 'status'); o.ui.appendChild(sub);
     function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
     function say(who, text, sec, bar) {
+      if (game) return;                                   // 1분 미션 중에는 미션 안내만 보여 준다
       sub.innerHTML = (who ? '<b>' + esc(who) + '</b>' : '') + '<span>' + esc(text) + '</span>' + (bar ? '<i style="animation-duration:' + bar + 's"></i>' : ''); sub.hidden = false;
       clearTimeout(sayTimer); sayTimer = setTimeout(function () { sub.hidden = true; }, (sec || 4.5) * 1000);
     }
@@ -137,7 +138,7 @@
       return name + ' 설명 보기';
     }
     function hint() {
-      o.chip(!st.card ? '' : st.done ? (st.reward ? '미션 완료' : '보상을 골라 주세요') : left() ? '도장 ' + st.stamps.length + ' / ' + SLOTS : '도장을 다 모았어요. 출구로 가세요');
+      o.chip(!st.card || game ? '' : st.done ? (st.reward ? '미션 완료' : '보상을 골라 주세요') : left() ? '도장 ' + st.stamps.length + ' / ' + SLOTS : '도장을 다 모았어요. 출구로 가세요');
     }
     function act(t) {
       if (busy) return true;
@@ -154,12 +155,12 @@
         fly('card', map.handOf('info'), hint); say('입구 담당', '도장판이에요. 체험 부스 ' + SLOTS + '곳에서 도장을 모아 출구로 오세요!', 6); return true;
       }
       if (team && st.card && !st.done && left() > 0 && !has(team)) {
-        busy = true; o.detail(z.id); say(team.name, '체험하는 중이에요', 2.4, 2.2); map.reach(z.id, 3600);
+        busy = true; o.detail(z.id); say(team.name, '체험하는 중이에요', 2.4, 2.2); map.reach(z.id, game ? 2200 : 3600);
         setTimeout(function () {
           busy = false; if (!st.card || !map.isWalking()) return;
           st.stamps.push({ id: team.id, name: team.name }); var i = st.stamps.length - 1;
           press(i, function () { drawCard(true); }, function () { drawCard(); }, function () { hint(); say(team.name, left() ? '도장 찍어 드렸어요. ' + left() + '칸 남았어요. 다음은 ' + todo().slice(0, 2).join(', ') + ' 어때요?' : '마지막 도장이에요! 교실 뒤쪽 가운데 출구에서 확인받으세요.', 5.5); if (!left()) sound('good'); });
-        }, 2250); return true;
+        }, game ? 900 : 2250); return true;
       }
       if (z.kind === 'check' && st.card && !st.done) {
         if (left()) { o.detail(z.id); say('출구 담당', '도장이 ' + left() + '칸 남았어요. 아직 안 간 곳은 ' + todo().join(', ') + '이에요.', 6); return true; }
@@ -179,7 +180,7 @@
     }
     map.onFrame(frame);
     return {
-      label: label, act: act, state: function () { return st; }, isBusy: function () { return busy; },
+      label: label, act: act, state: function () { return st; }, isBusy: function () { return busy; }, say: say, game: function (on) { game = !!on; sub.hidden = true; hint(); },
       walk: function (w) { if (!w) { sub.hidden = true; return; } hint(); if (!greeted && !st.card) { greeted = true; say('', '입구 안내 부원에게 조준점을 대고 E 를 누르면 도장판을 받을 수 있어요.', 8); } },
       reset: function () { st = fresh(); held = null; busy = false; anims = []; greeted = false; raise = raiseGoal = 0; stamper.visible = false; showPrize(false); sub.hidden = true; hint(); }
     };

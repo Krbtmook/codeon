@@ -389,7 +389,9 @@
         m.x = clamp(m.x, C.room.x0 + 0.28, C.room.x1 - 0.28); m.z = clamp(m.z, C.room.z0 + 0.28, C.room.z1 - 0.28);
       }
     }
-    return { agents: agents, step: step, setCount: setCount, room: C, block: block, pace: pace, R: R };
+    // 둥근 자리 안의 방문자를 문밖으로 보낸다 (1분 미션을 시작할 때 앞을 비운다)
+    function clear(x, z, r) { agents.forEach(function (a) { if (!a.out && Math.hypot(a.x - x, a.z - z) < r) goOut(a, rand(3, 8)); }); }
+    return { agents: agents, clear: clear, step: step, setCount: setCount, room: C, block: block, pace: pace, R: R };
   }
 
   // ---------- 걸음 ----------

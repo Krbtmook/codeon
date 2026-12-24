@@ -927,7 +927,7 @@
       if (!best && me.sit) best = targets.filter(function (q) { return q.zone === me.sit.zone; })[0] || null;   // 앉아서 딴 데를 볼 때는 앉은 자리의 부스
       return best;
     }
-    function act() { if (aimed && me.on && handlers.onAct) handlers.onAct(aimed); }
+    function act() { if (aimed && me.on && !me.frozen && handlers.onAct) handlers.onAct(aimed); }
     function lockMouse() {
       if (me.noLock || !renderer.domElement.requestPointerLock || (root.matchMedia && root.matchMedia('(pointer: coarse)').matches)) { me.noLock = true; return; }
       try { var p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(function () { me.noLock = true; }); } catch (e) { me.noLock = true; }
@@ -961,6 +961,8 @@
       var list = sim.room.slots[id]; if (!list || !list.length) return;
       clearGuide(); me.guide = { id: id, slot: list[0], x: 0, z: 0 }; setActive([id]); drawGuide();
     }
+    // 부스가 아닌 자리까지 바닥에 선 긋기 (1분 미션)
+    function guideAt(p) { clearGuide(); me.guide = { id: '', slot: p, x: 0, z: 0 }; drawGuide(); }
     function nearZone() {
       var best = null, bs = 9, fx = Math.sin(me.yaw), fz = Math.cos(me.yaw);
       Object.keys(zones).forEach(function (id) {
@@ -975,7 +977,7 @@
     function updateMe(dt, t) {
       me.k = Math.max(0, Math.min(1, me.k + (me.on ? dt : -dt) / 0.9));
       if (me.on) {
-        var K = me.keys, run = K.run ? 2.7 : 1.65, f = (K.f ? 1 : 0) - (K.b ? 1 : 0) - me.stick.y, s = (K.r ? 1 : 0) - (K.l ? 1 : 0) + me.stick.x, n = Math.hypot(f, s); if (n > 1) { f /= n; s /= n; }
+        var K = me.keys, run = (K.run ? 2.7 : 1.65) * (me.boost || 1), f = me.frozen ? 0 : (K.f ? 1 : 0) - (K.b ? 1 : 0) - me.stick.y, s = me.frozen ? 0 : (K.r ? 1 : 0) - (K.l ? 1 : 0) + me.stick.x, n = Math.hypot(f, s); if (n > 1) { f /= n; s /= n; }
         me.yaw += ((K.tl ? 1 : 0) - (K.tr ? 1 : 0)) * 2.1 * dt;
         var fx = Math.sin(me.yaw), fz = Math.cos(me.yaw), wx = (fx * f - fz * s) * run, wz = (fz * f + fx * s) * run, a = 1 - Math.exp(-dt * 10);
         me.vx += (wx - me.vx) * a; me.vz += (wz - me.vz) * a;
@@ -1432,7 +1434,7 @@
       booth: { enter: boothEnter, exit: boothExit, rect: boothRect, print: boothPrint, isOn: function () { return !!boothAt; } },
       isReal: REAL, sit: sitToggle, seats: seats, showRoute: showRoute, frameRoute: frameRoute, isRouteOn: function () { return routeOn; },
       clear: function () { if (me.on) clearGuide(); setActive([]); },
-      walk: walkMode, isWalking: function () { return me.on; }, me: me, sim: sim,
+      guideAt: guideAt, clearGuide: clearGuide, lock: function () { if (me.on && !me.locked) lockMouse(); }, walk: walkMode, isWalking: function () { return me.on; }, me: me, sim: sim,
       stick: function (x, y) { me.stick.x = x; me.stick.y = y; },
       pokeFox: function () { foxy.hello(); if (handlers.onFox) handlers.onFox(); },
       act: act, aimed: function () { return aimed; }, addTarget: addTarget, dropTarget: dropTarget, toggleDoor: toggleDoor, doors: doors, onFrame: function (f) { hooks.push(f); }, setCard: function (id) { me.card = id; },

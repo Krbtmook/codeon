@@ -12,7 +12,7 @@
   @font-face { font-family: "Pretendard"; font-weight: 700; font-display: swap; src: url("assets/fonts/Pretendard-Bold.woff2") format("woff2"); }
   @font-face { font-family: "Jua"; font-weight: 400; font-display: swap; src: url("assets/fonts/Jua-Regular.woff2") format("woff2"); }
 </style>
-<link rel="stylesheet" href="css/style.css?v=1224b">
+<link rel="stylesheet" href="css/style.css?v=1224c">
 </head>
 <body>
 
@@ -54,6 +54,7 @@
     <div class="dock">
       <div class="views">
         <button class="btn primary" id="guideBtn" type="button">행사 안내</button>
+        <button class="btn mission-btn" data-view="mission" type="button" hidden>1분 미션</button>
         <button class="btn" data-view="route" type="button" aria-pressed="false">관람 동선</button>
         <button class="btn" data-view="tour" type="button">부스 투어</button>
         <button class="btn" data-view="walk" type="button">직접 걷기</button>
@@ -198,33 +199,35 @@
     <h1>코드온 부스에<br>오신 걸 환영해요</h1>
     <p id="splashLine"></p>
     <p class="notice" id="splashNotice" hidden><b>공지</b><span></span></p>
-    <button class="btn primary big" id="startBtn" type="button">시작하기</button>
+    <div class="splash-acts"><button class="btn primary big" id="startBtn" type="button">시작하기</button><button class="btn big mission-btn" id="missionBtn" type="button" hidden>1분 미션 도전</button></div>
+    <p class="splash-best" id="missionBest" hidden></p>
   </div>
 </div>
 
 <noscript>이 화면은 자바스크립트가 켜져 있어야 보입니다.</noscript>
 
-<script src="js/vendor/three.min.js?v=1224b"></script>
-<script src="js/logo-data.js?v=1224b"></script>
-<script src="js/store.js?v=1224b"></script>
-<script src="js/data.js?v=1224b"></script>
-<script src="js/nlp.js?v=1224b"></script>
-<script src="js/model.js?v=1224b"></script>
-<script src="js/manners.js?v=1224b"></script>
-<script src="js/playful.js?v=1224b"></script>
-<script src="js/chatbot.js?v=1224b"></script>
-<script src="js/room-data.js?v=1224b"></script>
-<script src="js/people-data.js?v=1224b"></script>
-<script src="js/room3d.js?v=1224b"></script>
-<script src="js/fox-data.js?v=1224b"></script>
-<script src="js/fox.js?v=1224b"></script>
-<script src="js/crowd.js?v=1224b"></script>
-<script src="js/map3d.js?v=1224b"></script>
-<script src="js/booth.js?v=1224b"></script>
-<script src="js/quest-data.js?v=1224b"></script>
-<script src="js/quest.js?v=1224b"></script>
-<script src="js/lab.js?v=1224b"></script>
-<script src="js/admin.js?v=1224b"></script>
-<script src="js/app.js?v=1224b"></script>
+<script src="js/vendor/three.min.js?v=1224c"></script>
+<script src="js/logo-data.js?v=1224c"></script>
+<script src="js/store.js?v=1224c"></script>
+<script src="js/data.js?v=1224c"></script>
+<script src="js/nlp.js?v=1224c"></script>
+<script src="js/model.js?v=1224c"></script>
+<script src="js/manners.js?v=1224c"></script>
+<script src="js/playful.js?v=1224c"></script>
+<script src="js/chatbot.js?v=1224c"></script>
+<script src="js/room-data.js?v=1224c"></script>
+<script src="js/people-data.js?v=1224c"></script>
+<script src="js/room3d.js?v=1224c"></script>
+<script src="js/fox-data.js?v=1224c"></script>
+<script src="js/fox.js?v=1224c"></script>
+<script src="js/crowd.js?v=1224c"></script>
+<script src="js/map3d.js?v=1224c"></script>
+<script src="js/booth.js?v=1224c"></script>
+<script src="js/quest-data.js?v=1224c"></script>
+<script src="js/quest.js?v=1224c"></script>
+<script src="js/mission.js?v=1224c"></script>
+<script src="js/lab.js?v=1224c"></script>
+<script src="js/admin.js?v=1224c"></script>
+<script src="js/app.js?v=1224c"></script>
 </body>
 </html>

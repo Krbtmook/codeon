@@ -309,8 +309,11 @@
     playTime: '체험은 1인당 2~3분 정도예요.'
   };
 
+  // 1분 미션: 제한 시간(초). on 을 false 로 하면 단추가 사라진다
+  var mission = { on: true, seconds: 60 };
+
   return {
-    layoutId: layoutId, theme: theme, look: look, showControls: showControls, room: room, desks: desks, props: props, showPlace: showPlace,
+    mission: mission, layoutId: layoutId, theme: theme, look: look, showControls: showControls, room: room, desks: desks, props: props, showPlace: showPlace,
     event: event, parts: parts, zones: zones, areas: areas, teams: teams,
     assignment: assignment, career: career, tagWords: tagWords, stamp: stamp,
     settings: settings, saved: saved, congestion: congestion, photoFrames: photoFrames, photoBooth: photoBooth

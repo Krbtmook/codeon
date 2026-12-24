@@ -376,13 +376,14 @@
   function greet() {
     messages.innerHTML = '';
     bot.reset();
-    addBot('안녕하세요! 코드온 부스를 안내하는 챗봇이에요. 궁금한 걸 적거나 아래 버튼을 눌러 보세요.', START_CHIPS);
+    addBot('안녕하세요! 코드온 부스를 안내하는 챗봇이에요. 궁금한 걸 적거나 아래 버튼을 눌러 보세요.', (DATA.mission && DATA.mission.on ? ['1분 미션 하기'] : []).concat(START_CHIPS));
   }
 
   var busy = false;
   function send(text) {
     text = String(text || '').trim();
     if (!text || busy) return;
+    if (text === '1분 미션 하기' && mission) { stopTour(); setRoute(false); closeHowto(); hideDetail(); mission.open(); return; }
     if (text === '작동 원리 보기') { openLab(state.lastDebug ? state.lastDebug.input : ''); return; }
     stopTour(); closeHowto();
     addUser(text);
@@ -577,7 +578,7 @@
     else if (e.target.closest('[data-open-booth]')) openBooth();
   });
   // 촬영 태블릿 열기 (booth.js)
-  var booth = null, quest = null;
+  var booth = null, quest = null, mission = null;
   function openBooth() {
     if (!booth || booth.isOpen() || !splash.classList.contains('gone')) return;
     stopTour(); setRoute(false); closeSheet(); closeHowto(); hideDetail(); $('lightbox').hidden = true; $('hint').hidden = true; if ($('app').scrollIntoView) window.scrollTo(0, 0);
@@ -631,6 +632,7 @@
     var v = b.dataset.view;
     map.poke(); closeHowto();
     if (v !== 'tour') stopTour();
+    if (v === 'mission') { b.blur(); if (mission) { hideDetail(); closeSheet(); setRoute(false); mission.open(); } return; }
     if (v === 'walk') { hideDetail(); closeSheet(); b.blur(); map.walk(true); return; }
     if (v === 'overview') { hideDetail(); setRoute(false); map.overview(); }
     else if (v === 'top') { map.topView(); }
@@ -1037,18 +1039,20 @@
   if (!(fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen)) $('fullBtn').hidden = true;
   $('helpBtn').addEventListener('click', function () { if ($('howto').hidden) { stopTour(); setRoute(false); openHowto(); } else closeHowto(); });
   function showSplash() {
-    splash.classList.remove('gone');
+    splash.classList.remove('gone'); drawBest();
     if (map) map.setAutoRotate(true);
   }
+  function drawBest() { var p = $('missionBest'), b = mission && mission.best(); p.hidden = !(b && b.count); if (b && b.count) p.innerHTML = '1분 미션 오늘 최고 기록 <b>' + b.score.toLocaleString() + '점</b>'; }
   function hideSplash() {
     splash.classList.add('gone');
     map.setAutoRotate(false);
     map.overview();
     armIdle();
-    if (DATA.showControls !== false) setTimeout(function () { if (splash.classList.contains('gone') && !map.isWalking() && detail.hidden && $('routeBar').hidden && !state.tour && messages.querySelectorAll('.msg.user').length === 0) openHowto(true); }, 500);
+    if (DATA.showControls !== false) setTimeout(function () { if (splash.classList.contains('gone') && !map.isWalking() && !(mission && mission.isOn()) && detail.hidden && $('routeBar').hidden && !state.tour && messages.querySelectorAll('.msg.user').length === 0) openHowto(true); }, 500);
   }
   function resetAll() {
     if (booth) booth.close();
+    if (mission) mission.stop();
     if (quest) quest.reset();
     stopTour(); closeSheet(); closeLogin(); closeLab(); closeHowto(); hideDetail(); setRoute(false); map.walk(false); setChat(true);
     $('lightbox').hidden = true;
@@ -1075,6 +1079,7 @@
     window.addEventListener(ev, armIdle, { passive: true });
   });
   $('startBtn').addEventListener('click', function () { hideSplash(); setTimeout(function () { $('q').focus(); }, 400); });
+  $('missionBtn').addEventListener('click', function () { if (!mission) return; hideSplash(); mission.open(); });
   $('resetBtn').addEventListener('click', resetAll);
 
   // ---------- 시작 ----------
@@ -1127,7 +1132,7 @@
       // 1인칭으로 걷기
       onWalk: function (on, locked) {
         $('stage').classList.toggle('walking', on);
-        $('walkUi').hidden = !on; $('walkAim').hidden = !on; if (quest) quest.walk(on);
+        $('walkUi').hidden = !on; $('walkAim').hidden = !on; if (quest) quest.walk(on); if (!on && mission && mission.isOn()) mission.stop();
         $('walkLook').innerHTML = locked ? '<kbd>마우스</kbd> 둘러보기 <kbd>Esc</kbd> 마우스 풀기' : '<kbd>끌기</kbd> 둘러보기 <kbd>Esc</kbd> 그만';
       },
       // 조준점이 무엇을 가리키는지. 단추 글자는 도장판 체험(quest.js)이 정한다
@@ -1138,6 +1143,7 @@
         if (t && b.querySelector('span').textContent !== text) b.querySelector('span').textContent = text;
       },
       onAct: function (t) {
+        if (mission && mission.act(t)) return;
         if (quest && quest.act(t)) return;
         if (t.kind === 'fox') map.pokeFox();
         else if (t.kind === 'zone') { if (!detail.hidden && state.detailId === t.zone) { hideDetail(); map.setCard(null); } else { showDetail(t.zone); map.setCard(t.zone); } }
@@ -1155,12 +1161,22 @@
       detail: function (id) { showDetail(id); map.setCard(id); }, chip: function (text) { var c = $('walkChip'); c.hidden = !text; c.textContent = text; }
     });
     if (window.CODEON_BOOTH && DATA.photoBooth) booth = window.CODEON_BOOTH.create({ DATA: DATA, map: map, stage: $('stage'), busy: armIdle });
+    // 1분 미션
+    if (window.CODEON_MISSION && quest && DATA.mission && DATA.mission.on) {
+      mission = window.CODEON_MISSION.create({
+        DATA: DATA, map: map, quest: quest, stage: $('stage'), zone: zoneDef, title: map.zoneTitle, booth: openBooth, home: resetAll,
+        isOpen: function (id) { return zoneStatus(id) !== 'stop'; },
+        prepare: function () { stopTour(); setRoute(false); closeSheet(); closeHowto(); hideDetail(); setChat(false); setPart(settings.livePart); },
+        ask: function (text) { hideDetail(); setChat(true); send(text); setTimeout(hideDetail, 420); }, fold: function () { hideDetail(); setChat(false); }
+      });
+      $('missionBtn').hidden = false; document.querySelector('[data-view="mission"]').hidden = false; drawBest();
+    }
     setPart(settings.livePart);
     autoPart(); setInterval(autoPart, 20000);
     applyCrowd();
     greet();
     map.setAutoRotate(true);
-    window.CODEON_APP = { map: map, bot: bot, send: send, setChat: setChat, state: state, settings: function () { return settings; }, routePlan: routePlan, lab: lab, admin: admin, booth: booth, quest: quest };
+    window.CODEON_APP = { map: map, bot: bot, send: send, setChat: setChat, state: state, settings: function () { return settings; }, routePlan: routePlan, lab: lab, admin: admin, booth: booth, quest: quest, mission: mission };
   }
 
   // 3D 안의 글자(칠판, 좌석 번호)에 글꼴이 적용되도록, 글꼴을 먼저 불러온 뒤 시작한다
